@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>Pedal Hallverb.NET</AssemblyName>
+    <RootNamespace>WDE.PedalHallverb</RootNamespace>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Optimize>true</Optimize>
+
+    <OutputPath>C:\Program Files\ReBuzz\Gear\Effects\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+
+    <AssemblyTitle>Pedal Hallverb</AssemblyTitle>
+    <Company>WDE</Company>
+    <Product>Pedal Hallverb</Product>
+    <Copyright>© 2025 WDE</Copyright>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <!--
+    ReBuzz managed-machine API DLLs — not on NuGet, they ship with ReBuzz.
+
+
+    To build inside the ReBuzz solution tree, swap these for ProjectReferences:
+      <ProjectReference Include="..\BuzzGUI.Interfaces\BuzzGUI.Interfaces.csproj"/>
+  -->
+  <ItemGroup>
+    <!-- Core machine interface: IBuzzMachine, MachineDecl, ParameterDecl,
+         IBuzzMachineHost, Sample, WorkModes -->
+    <Reference Include="ReBuzz">
+      <HintPath>C:\Program Files\ReBuzz\ReBuzz.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BuzzGUI.Interfaces">
+      <HintPath>C:\Program Files\ReBuzz\BuzzGUI.Interfaces.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>
