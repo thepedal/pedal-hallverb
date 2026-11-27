@@ -1,0 +1,483 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<PresetDictionary>
+  <Item Key="Init - Default">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="20" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="50" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="40" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="100" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="10" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="25" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="85" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Machine defaults. (RT60 about 2.5 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Hall - Concert Hall">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="25" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="55" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="35" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="110" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="12" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="35" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="90" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Balanced classical hall with clear early reflections. (RT60 about 3.2 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Hall - Large Hall">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="35" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="65" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="30" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="150" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="12" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="30" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="95" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Big, open hall with a long smooth tail. (RT60 about 5.8 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Hall - Small Hall">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="12" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="45" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="40" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="70" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="10" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="40" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="80" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="28" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Compact hall that keeps sources close. (RT60 about 1.5 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Hall - Dark Hall">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="30" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="60" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="70" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="120" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="5" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="25" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="90" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="32" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Warm, heavily damped tail that sits behind a mix. (RT60 about 4.0 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Hall - Bright Hall">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="20" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="55" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="12" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="110" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="22" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="30" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="90" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Airy hall with little high-frequency absorption. (RT60 about 3.2 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Room - Chamber">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="5" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="35" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="45" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="45" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="10" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="50" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="70" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="25" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Small wooden chamber, dense and short. (RT60 about 0.8 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Room - Live Room">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="2" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="25" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="50" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="30" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="10" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="60" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="65" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="22" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Studio live room: mostly early reflections. (RT60 about 0.4 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Room - Club">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="8" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="40" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="55" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="55" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="10" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="45" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="70" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="25" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Medium venue with absorbent walls. (RT60 about 1.1 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Space - Cathedral">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="60" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="80" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="25" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="190" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="15" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="20" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Vast stone space with a very long tail. (RT60 about 13.0 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Space - Arena">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="80" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="70" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="40" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="200" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="15" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="30" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Stadium-sized space with a late onset. (RT60 about 9.2 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Space - Canyon">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="150" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="75" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="30" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="200" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="10" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="18" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="55" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Long pre-delay and strong reflections, like an open canyon. (RT60 about 11.1 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Vocal - Lead Vocal">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="60" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="50" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="45" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="100" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="30" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="15" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="90" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="22" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Pre-delay keeps the words clear; low cut stops mud. (RT60 about 2.5 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Vocal - Backing Wash">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="30" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="65" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="40" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="140" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="40" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="30" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="10" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="35" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Wide wash to push backing vocals behind the lead. (RT60 about 5.5 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Drums - Snare Hall">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="10" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="45" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="30" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="90" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="25" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="45" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="90" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Punchy hall for snares and toms. (RT60 about 2.0 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Drums - Room Kit">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="22" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="45" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="35" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="20" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="65" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="80" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="25" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Short ambience that thickens a whole kit. (RT60 about 0.4 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Keys - Piano Hall">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="20" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="55" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="40" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="110" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="15" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="30" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="85" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="25" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Natural hall for piano and acoustic instruments. (RT60 about 3.2 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Guitar - Ambient Guitar">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="40" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="70" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="35" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="150" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="20" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="55" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="25" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="15" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="35" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Modulated, spacious tail for clean guitar. (RT60 about 6.9 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Pad - Lush Wash">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="85" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="35" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="160" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="25" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="70" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="15" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="0" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="45" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="80" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Long, chorused wash for pads and strings. (RT60 about 14.1 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Pad - Endless">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="100" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="30" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="200" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="60" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="15" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="0" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="50" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="70" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Near-infinite tail; turn Wet down if it builds up. (RT60 about 73.3 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Send - Hall 100% Wet">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="25" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="55" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="35" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="110" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="12" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="35" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="90" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="70" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="0" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>For an aux or send bus: no dry signal. (RT60 about 3.2 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="Send - Room 100% Wet">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="5" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="30" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="45" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="40" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="10" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="55" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="75" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="70" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="0" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Short room for a send bus: no dry signal. (RT60 about 0.6 s)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="FX - Freeze">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="0" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="70" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="30" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="160" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="40" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="10" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="0" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="60" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="80" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="1" />
+      </Parameters>
+      <Attributes />
+      <Comment>Holds whatever is in the tank and mutes new input. Set Freeze Off to release. (Freeze on)</Comment>
+    </Preset>
+  </Item>
+  <Item Key="FX - Distant">
+    <Preset Machine="Pedal Hallverb">
+      <Parameters>
+        <Parameter Name="Pre Delay" Group="1" Index="0" Track="0" Value="120" />
+        <Parameter Name="Decay" Group="1" Index="1" Track="0" Value="60" />
+        <Parameter Name="Damping" Group="1" Index="2" Track="0" Value="75" />
+        <Parameter Name="Size" Group="1" Index="3" Track="0" Value="180" />
+        <Parameter Name="Mod Rate" Group="1" Index="4" Track="0" Value="15" />
+        <Parameter Name="Mod Depth" Group="1" Index="5" Track="0" Value="25" />
+        <Parameter Name="Low Cut" Group="1" Index="6" Track="0" Value="35" />
+        <Parameter Name="Early Mix" Group="1" Index="7" Track="0" Value="10" />
+        <Parameter Name="Width" Group="1" Index="8" Track="0" Value="100" />
+        <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="45" />
+        <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="35" />
+        <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+      </Parameters>
+      <Attributes />
+      <Comment>Pushes a source far away: quiet dry, dark late tail. (RT60 about 6.0 s)</Comment>
+    </Preset>
+  </Item>
+</PresetDictionary>

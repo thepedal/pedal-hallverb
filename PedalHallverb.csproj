@@ -15,15 +15,13 @@
     <UseWPF>true</UseWPF>
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
 
-    <OutputPath>C:\Program Files\ReBuzz\Gear\Effects\</OutputPath>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <ReBuzzEffects>C:\Program Files\ReBuzz\Gear\Effects\</ReBuzzEffects>
 
     <AssemblyTitle>Pedal Hallverb</AssemblyTitle>
     <Company>The Pedal</Company>
     <Product>Pedal Hallverb</Product>
     <Copyright>© 2026 The Pedal</Copyright>
-    <Version>2.0.1</Version>
+    <Version>2.2.1</Version>
   </PropertyGroup>
 
   <!--
@@ -49,5 +47,28 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <!-- Deploy the DLL and the preset bundle to Gear\Effects after every build.
+       ContinueOnError covers the file lock when ReBuzz is running: close
+       ReBuzz and rebuild, then check the version in the About dialog. -->
+  <Target Name="DeployToReBuzz" AfterTargets="Build">
+    <PropertyGroup>
+      <_PresetPath>$(MSBuildProjectDirectory)\Pedal Hallverb.prs.xml</_PresetPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AnyPreset Include="$(MSBuildProjectDirectory)\*.prs.xml" />
+    </ItemGroup>
+
+    <Message Text="Deploying $(TargetFileName) -> $(ReBuzzEffects)" Importance="high" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ReBuzzEffects)" ContinueOnError="true" />
+
+    <Message Condition="Exists('$(_PresetPath)')"
+             Text="Deploying preset bundle -> $(ReBuzzEffects)" Importance="high" />
+    <Copy Condition="Exists('$(_PresetPath)')" SourceFiles="$(_PresetPath)"
+          DestinationFolder="$(ReBuzzEffects)" ContinueOnError="true" />
+
+    <Warning Condition="!Exists('$(_PresetPath)')"
+             Text="Preset bundle NOT deployed: '$(_PresetPath)' not found. Found instead: @(_AnyPreset). Run gen_presets.py to generate it." />
+  </Target>
 
 </Project>

@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Generate 'Pedal Hallverb.prs.xml' for Pedal Hallverb.
+
+Usage:
+    python gen_presets.py           # check against PedalHallverb.cs, then write the bundle
+    python gen_presets.py --check   # check only
+
+Presets are sparse overrides of the machine defaults; every parameter is
+written in declaration order so choosing a preset sets the whole machine
+(including Freeze). The check parses the [ParameterDecl]s in
+PedalHallverb.cs and fails if names, order, defaults or ranges disagree.
+
+Not deployed: only the generated .prs.xml goes to Gear\\Effects.
+"""
+import math, os, re, sys
+from xml.sax.saxutils import escape, quoteattr
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SOURCE = os.path.join(HERE, "PedalHallverb.cs")
+MACHINE = "Pedal Hallverb"
+OUT = os.path.join(HERE, MACHINE + ".prs.xml")
+
+# Declaration order: (name, default, min, max). Append only, never reorder.
+PARAMS = [
+    ("Pre Delay",   20, 0, 500),
+    ("Decay",       50, 0, 100),
+    ("Damping",     40, 0, 100),
+    ("Size",       100, 10, 200),
+    ("Mod Rate",    15, 0, 100),
+    ("Mod Depth",   25, 0, 100),
+    ("Low Cut",     10, 0, 100),
+    ("Early Mix",   25, 0, 100),
+    ("Width",       85, 0, 100),
+    ("Wet Level",   30, 0, 100),
+    ("Dry Level",  100, 0, 100),
+    ("Freeze",       0, 0, 1),
+]
+
+# (name, overrides, comment). Names sort into groups in ReBuzz's menu.
+PRESETS = [
+    ("Init - Default", {}, "Machine defaults."),
+
+    ("Hall - Concert Hall",
+     {"Pre Delay": 25, "Decay": 55, "Damping": 35, "Size": 110, "Low Cut": 12,
+      "Early Mix": 35, "Width": 90},
+     "Balanced classical hall with clear early reflections."),
+    ("Hall - Large Hall",
+     {"Pre Delay": 35, "Decay": 65, "Damping": 30, "Size": 150, "Low Cut": 12,
+      "Early Mix": 30, "Width": 95},
+     "Big, open hall with a long smooth tail."),
+    ("Hall - Small Hall",
+     {"Pre Delay": 12, "Decay": 45, "Damping": 40, "Size": 70,
+      "Early Mix": 40, "Width": 80, "Wet Level": 28},
+     "Compact hall that keeps sources close."),
+    ("Hall - Dark Hall",
+     {"Pre Delay": 30, "Decay": 60, "Damping": 70, "Size": 120, "Low Cut": 5,
+      "Early Mix": 25, "Width": 90, "Wet Level": 32},
+     "Warm, heavily damped tail that sits behind a mix."),
+    ("Hall - Bright Hall",
+     {"Pre Delay": 20, "Decay": 55, "Damping": 12, "Size": 110, "Low Cut": 22,
+      "Early Mix": 30, "Width": 90},
+     "Airy hall with little high-frequency absorption."),
+
+    ("Room - Chamber",
+     {"Pre Delay": 5, "Decay": 35, "Damping": 45, "Size": 45,
+      "Early Mix": 50, "Width": 70, "Wet Level": 25},
+     "Small wooden chamber, dense and short."),
+    ("Room - Live Room",
+     {"Pre Delay": 2, "Decay": 25, "Damping": 50, "Size": 30,
+      "Early Mix": 60, "Width": 65, "Wet Level": 22},
+     "Studio live room: mostly early reflections."),
+    ("Room - Club",
+     {"Pre Delay": 8, "Decay": 40, "Damping": 55, "Size": 55,
+      "Early Mix": 45, "Width": 70, "Wet Level": 25},
+     "Medium venue with absorbent walls."),
+
+    ("Space - Cathedral",
+     {"Pre Delay": 60, "Decay": 80, "Damping": 25, "Size": 190, "Low Cut": 15,
+      "Early Mix": 20, "Width": 100},
+     "Vast stone space with a very long tail."),
+    ("Space - Arena",
+     {"Pre Delay": 80, "Decay": 70, "Damping": 40, "Size": 200, "Low Cut": 15,
+      "Early Mix": 30, "Width": 100},
+     "Stadium-sized space with a late onset."),
+    ("Space - Canyon",
+     {"Pre Delay": 150, "Decay": 75, "Damping": 30, "Size": 200, "Mod Depth": 10,
+      "Low Cut": 18, "Early Mix": 55, "Width": 100},
+     "Long pre-delay and strong reflections, like an open canyon."),
+
+    ("Vocal - Lead Vocal",
+     {"Pre Delay": 60, "Decay": 50, "Damping": 45, "Size": 100, "Low Cut": 30,
+      "Early Mix": 15, "Width": 90, "Wet Level": 22},
+     "Pre-delay keeps the words clear; low cut stops mud."),
+    ("Vocal - Backing Wash",
+     {"Pre Delay": 30, "Decay": 65, "Damping": 40, "Size": 140, "Mod Depth": 40,
+      "Low Cut": 30, "Early Mix": 10, "Width": 100, "Wet Level": 35},
+     "Wide wash to push backing vocals behind the lead."),
+    ("Drums - Snare Hall",
+     {"Pre Delay": 10, "Decay": 45, "Damping": 30, "Size": 90, "Low Cut": 25,
+      "Early Mix": 45, "Width": 90},
+     "Punchy hall for snares and toms."),
+    ("Drums - Room Kit",
+     {"Pre Delay": 0, "Decay": 22, "Damping": 45, "Size": 35, "Low Cut": 20,
+      "Early Mix": 65, "Width": 80, "Wet Level": 25},
+     "Short ambience that thickens a whole kit."),
+    ("Keys - Piano Hall",
+     {"Pre Delay": 20, "Decay": 55, "Damping": 40, "Size": 110, "Low Cut": 15,
+      "Early Mix": 30, "Width": 85, "Wet Level": 25},
+     "Natural hall for piano and acoustic instruments."),
+    ("Guitar - Ambient Guitar",
+     {"Pre Delay": 40, "Decay": 70, "Damping": 35, "Size": 150, "Mod Rate": 20,
+      "Mod Depth": 55, "Low Cut": 25, "Early Mix": 15, "Width": 100, "Wet Level": 35},
+     "Modulated, spacious tail for clean guitar."),
+
+    ("Pad - Lush Wash",
+     {"Pre Delay": 0, "Decay": 85, "Damping": 35, "Size": 160, "Mod Rate": 25,
+      "Mod Depth": 70, "Low Cut": 15, "Early Mix": 0, "Width": 100,
+      "Wet Level": 45, "Dry Level": 80},
+     "Long, chorused wash for pads and strings."),
+    ("Pad - Endless",
+     {"Pre Delay": 0, "Decay": 100, "Damping": 30, "Size": 200, "Mod Rate": 15,
+      "Mod Depth": 60, "Low Cut": 15, "Early Mix": 0, "Width": 100,
+      "Wet Level": 50, "Dry Level": 70},
+     "Near-infinite tail; turn Wet down if it builds up."),
+
+    ("Send - Hall 100% Wet",
+     {"Pre Delay": 25, "Decay": 55, "Damping": 35, "Size": 110, "Low Cut": 12,
+      "Early Mix": 35, "Width": 90, "Wet Level": 70, "Dry Level": 0},
+     "For an aux or send bus: no dry signal."),
+    ("Send - Room 100% Wet",
+     {"Pre Delay": 5, "Decay": 30, "Damping": 45, "Size": 40,
+      "Early Mix": 55, "Width": 75, "Wet Level": 70, "Dry Level": 0},
+     "Short room for a send bus: no dry signal."),
+
+    ("FX - Freeze",
+     {"Pre Delay": 0, "Decay": 70, "Damping": 30, "Size": 160, "Mod Depth": 40,
+      "Early Mix": 0, "Width": 100, "Wet Level": 60, "Dry Level": 80, "Freeze": 1},
+     "Holds whatever is in the tank and mutes new input. Set Freeze Off to release."),
+    ("FX - Distant",
+     {"Pre Delay": 120, "Decay": 60, "Damping": 75, "Size": 180, "Low Cut": 35,
+      "Early Mix": 10, "Width": 100, "Wet Level": 45, "Dry Level": 35},
+     "Pushes a source far away: quiet dry, dark late tail."),
+]
+
+TANK_LOOP_SEC = (1008 + 6680 + 2700 + 5580 + 1362 + 6326 + 3984 + 4745) / 29761.0
+
+def rt60(decay, size):
+    dec = decay / 100 * 0.95
+    if dec <= 0.001:
+        return None
+    return 3 * TANK_LOOP_SEC * size / 100 / (-4 * math.log10(dec))
+
+def check():
+    src = open(SOURCE, encoding="utf-8").read()
+    decls = re.findall(r"\[ParameterDecl\((.*?)\)\]", src, re.S)
+    found = []
+    for d in decls:
+        def num(key):
+            m = re.search(key + r"\s*=\s*(-?\d+)", d)
+            return int(m.group(1)) if m else None
+        name = re.search(r'Name\s*=\s*"([^"]+)"', d).group(1)
+        found.append((name, num("DefValue"), num("MinValue"), num("MaxValue")))
+    ok = True
+    if found != PARAMS:
+        ok = False
+        print("Parameter list disagrees with PedalHallverb.cs:")
+        for i in range(max(len(found), len(PARAMS))):
+            a = found[i] if i < len(found) else None
+            b = PARAMS[i] if i < len(PARAMS) else None
+            if a != b:
+                print(f"  [{i}] source={a}  script={b}")
+    names = {p[0]: p for p in PARAMS}
+    seen = set()
+    for pname, ov, _ in PRESETS:
+        if pname in seen:
+            ok = False; print(f"Duplicate preset name: {pname}")
+        seen.add(pname)
+        if '"' in pname:
+            ok = False; print(f"Double quote in preset name: {pname}")
+        for k, v in ov.items():
+            if k not in names:
+                ok = False; print(f"{pname}: unknown parameter {k}")
+            elif not (names[k][2] <= v <= names[k][3]):
+                ok = False; print(f"{pname}: {k}={v} outside {names[k][2]}..{names[k][3]}")
+    return ok
+
+def write():
+    lines = ['<?xml version="1.0" encoding="utf-8"?>', "<PresetDictionary>"]
+    for pname, ov, comment in PRESETS:
+        vals = {n: ov.get(n, dflt) for n, dflt, _, _ in PARAMS}
+        t = rt60(vals["Decay"], vals["Size"])
+        tail = "Freeze on" if vals["Freeze"] else (f"RT60 about {t:.1f} s" if t else "very short tail")
+        lines.append(f"  <Item Key={quoteattr(pname)}>")
+        lines.append(f"    <Preset Machine={quoteattr(MACHINE)}>")
+        lines.append("      <Parameters>")
+        for idx, (n, _, _, _) in enumerate(PARAMS):
+            lines.append(f'        <Parameter Name={quoteattr(n)} Group="1" Index="{idx}" Track="0" Value="{vals[n]}" />')
+        lines.append("      </Parameters>")
+        lines.append("      <Attributes />")
+        lines.append(f"      <Comment>{escape(comment + ' (' + tail + ')')}</Comment>")
+        lines.append("    </Preset>")
+        lines.append("  </Item>")
+    lines.append("</PresetDictionary>")
+    with open(OUT, "w", encoding="utf-8-sig", newline="\r\n") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"Wrote {len(PRESETS)} presets to {OUT}")
+
+if __name__ == "__main__":
+    if not check():
+        sys.exit(1)
+    print("Check passed.")
+    if "--check" not in sys.argv:
+        write()
