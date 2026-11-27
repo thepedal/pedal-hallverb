@@ -46,6 +46,9 @@ Key features:
 - **Bass Mult / Crossover** — a second-order low shelf in each tank makes the lows
   decay up to 2x longer (warm halls, cathedrals) or down to 0.5x (tight, clear
   vocals) without changing the mid-band decay.
+- **Damping / Damp Freq** — a matching high shelf makes the highs decay faster than
+  the mids, from the frequency you choose. Freeze bypasses it, so a frozen tail
+  keeps its brightness.
 - **Real-unit readouts** — Decay shows the RT60 time, Damping and Low Cut show Hz,
   levels show dB.
 - **WM_NOIO → false** — zero CPU when the machine receives no input.
@@ -99,7 +102,7 @@ python gen_presets.py --check   # check only
 |-------------|---------|---------|-----------------|-------------|
 | Pre Delay   | 0–500   | 20      | ms              | Gap before reverb onset — simulates source distance |
 | Decay       | 0–100   | 50      | RT60 (s)        | Tail length; the time shown depends on Size (approximate, mid/low band) |
-| Damping     | 0–100   | 40      | cutoff (Hz)     | HF absorption — lower cutoff = darker, warmer tail |
+| Damping     | 0–100   | 40      | 1.00x–0.20x (s) | High-band decay relative to Decay; also shows the high RT60 |
 | Size        | 10–200  | 100     | %               | Room scale (100% = standard hall, 200% = huge space) |
 | Mod Rate    | 0–100   | 15      | Hz (0–5)        | LFO speed for tank modulation |
 | Mod Depth   | 0–100   | 25      | %               | LFO depth — higher = richer shimmer |
@@ -111,9 +114,16 @@ python gen_presets.py --check   # check only
 | Freeze      | Off/On  | Off     |                 | Infinite sustain (input muted) |
 | Bass Mult   | 0–30    | 10      | 0.50x–2.00x (s) | Low-band decay relative to Decay; also shows the low RT60 |
 | Crossover   | 0–100   | 60      | 100 Hz–1 kHz    | Where the Bass Mult low band starts (shelf midpoint) |
+| Damp Freq   | 0–100   | 72      | 1–12 kHz        | Where Damping starts (shelf midpoint) |
 
 ## Changelog
 
+- **2.4.0** — Damping is now a high shelf: it sets the high-band decay ratio
+  (1.00x–0.20x) instead of a fixed one-pole cutoff, and the new Damp Freq (appended)
+  sets where it starts. Songs saved with earlier versions load, but their Damping
+  sounds slightly different (a little darker at the default). Shelf depth is
+  limited so extreme Bass Mult / Damping settings never alter the mid-band decay;
+  readouts show the effective ratio. Presets updated.
 - **2.3.0** — Bass Mult and Crossover (appended parameters; songs and presets from
   earlier versions load unchanged at 1.00x). Presets updated with per-space low-end
   decay.

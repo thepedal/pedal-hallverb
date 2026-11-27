@@ -37,7 +37,29 @@ PARAMS = [
     # New in v2.3.0 (appended)
     ("Bass Mult",   10, 0, 30),     # 0.50x + 0.05x per step; 10 = 1.00x
     ("Crossover",   60, 0, 100),    # 100 Hz * 10^(v/100); 60 = 398 Hz
+    # New in v2.4.0 (appended). Damping (index 2) now means high-band decay
+    # ratio: 1.00x - 0.008x per step (40 = 0.68x).
+    ("Damp Freq",   72, 0, 100),    # 1 kHz * 12^(v/100); 72 = 6 kHz
 ]
+
+# Damp Freq per preset in Hz; presets not listed keep 6 kHz.
+DAMPF = {
+    "Hall - Large Hall":      5000,
+    "Hall - Dark Hall":       3000,
+    "Hall - Bright Hall":     9000,
+    "Room - Chamber":         5000,
+    "Room - Live Room":       8000,
+    "Room - Club":            4000,
+    "Space - Cathedral":      4000,
+    "Space - Arena":          5000,
+    "Space - Canyon":         5000,
+    "Drums - Room Kit":       8000,
+    "Pad - Lush Wash":        5000,
+    "FX - Distant":           3000,
+}
+
+def dampf_raw(hz):
+    return round(100 * math.log(hz / 1000) / math.log(12))
 
 # Bass Mult / Crossover per preset as (multiplier, crossover Hz), converted to
 # raw values below. Presets not listed keep 1.00x (neutral).
@@ -180,6 +202,12 @@ def rt60(decay, size):
         return None
     return 3 * TANK_LOOP_SEC * size / 100 / (-4 * math.log10(dec))
 
+def eff_mult(dec, expo):
+    # Mirrors EffectiveMult in PedalHallverb.cs (shelf limited to 0.03..8)
+    g = min(max(dec ** expo / dec, 0.03), 8.0)
+    l = 2 * math.log(dec)
+    return l / (l + math.log(g))
+
 def check():
     src = open(SOURCE, encoding="utf-8").read()
     decls = re.findall(r"\[ParameterDecl\((.*?)\)\]", src, re.S)
@@ -207,6 +235,11 @@ def check():
         bm, xo = bass_raw(*BASS[pname])
         if not (0 <= bm <= 30 and 0 <= xo <= 100):
             ok = False; print(f"{pname}: Bass Mult/Crossover out of range ({bm}, {xo})")
+    for pname, hz in DAMPF.items():
+        if pname not in {p[0] for p in PRESETS}:
+            ok = False; print(f"DAMPF entry for unknown preset: {pname}")
+        if not (0 <= dampf_raw(hz) <= 100):
+            ok = False; print(f"{pname}: Damp Freq out of range")
     for pname, ov, _ in PRESETS:
         if pname in seen:
             ok = False; print(f"Duplicate preset name: {pname}")
@@ -225,20 +258,22 @@ def write():
         if pname in BASS:
             bm, xo = bass_raw(*BASS[pname])
             ov = dict(ov, **{"Bass Mult": bm, "Crossover": xo})
-            PRESETS[i] = (pname, ov, c)
+        if pname in DAMPF:
+            ov = dict(ov, **{"Damp Freq": dampf_raw(DAMPF[pname])})
+        PRESETS[i] = (pname, ov, c)
     lines = ['<?xml version="1.0" encoding="utf-8"?>', "<PresetDictionary>"]
     for pname, ov, comment in PRESETS:
         vals = {n: ov.get(n, dflt) for n, dflt, _, _ in PARAMS}
         t = rt60(vals["Decay"], vals["Size"])
-        mult = 0.5 + vals["Bass Mult"] * 0.05
+        dec = vals["Decay"] / 100 * 0.95
         if vals["Freeze"]:
             tail = "Freeze on"
         elif not t:
             tail = "very short tail"
-        elif abs(mult - 1) < 1e-6:
-            tail = f"RT60 about {t:.1f} s"
         else:
-            tail = f"RT60 about {t:.1f} s, lows {t*mult:.1f} s"
+            lo = t * eff_mult(dec, 2 / (0.5 + vals["Bass Mult"] * 0.05) - 1)
+            hi = t * eff_mult(dec, 2 / (1 - vals["Damping"] * 0.008) - 1)
+            tail = f"RT60 about {t:.1f} s, lows {lo:.1f} s, highs {hi:.1f} s"
 
         lines.append(f"  <Item Key={quoteattr(pname)}>")
         lines.append(f"    <Preset Machine={quoteattr(MACHINE)}>")
