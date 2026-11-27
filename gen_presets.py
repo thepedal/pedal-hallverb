@@ -40,7 +40,30 @@ PARAMS = [
     # New in v2.4.0 (appended). Damping (index 2) now means high-band decay
     # ratio: 1.00x - 0.008x per step (40 = 0.68x).
     ("Damp Freq",   72, 0, 100),    # 1 kHz * 12^(v/100); 72 = 6 kHz
+    # New in v2.5.0 (appended)
+    ("Wet Low Cut",   0, 0, 100),   # 0 = Off, else 20 Hz * 50^(v/100)
+    ("Wet High Cut", 100, 0, 100),  # 100 = Off, else 1 kHz * 20^(v/100)
 ]
+
+# Wet EQ per preset as (low cut Hz or None, high cut Hz or None).
+WETEQ = {
+    "Hall - Dark Hall":         (None, 6000),
+    "Room - Club":              (100, None),
+    "Vocal - Lead Vocal":       (200, 8000),
+    "Vocal - Backing Wash":     (250, 10000),
+    "Drums - Snare Hall":       (150, None),
+    "Drums - Room Kit":         (100, None),
+    "Guitar - Ambient Guitar":  (150, 10000),
+    "Pad - Lush Wash":          (120, None),
+    "Send - Hall 100% Wet":     (100, None),
+    "Send - Room 100% Wet":     (150, None),
+    "FX - Distant":             (300, 4000),
+}
+
+def weteq_raw(lo, hi):
+    lv = 0 if lo is None else round(100 * math.log(lo / 20) / math.log(50))
+    hv = 100 if hi is None else round(100 * math.log(hi / 1000) / math.log(20))
+    return lv, hv
 
 # Damp Freq per preset in Hz; presets not listed keep 6 kHz.
 DAMPF = {
@@ -235,6 +258,12 @@ def check():
         bm, xo = bass_raw(*BASS[pname])
         if not (0 <= bm <= 30 and 0 <= xo <= 100):
             ok = False; print(f"{pname}: Bass Mult/Crossover out of range ({bm}, {xo})")
+    for pname, (lo, hi) in WETEQ.items():
+        if pname not in {p[0] for p in PRESETS}:
+            ok = False; print(f"WETEQ entry for unknown preset: {pname}")
+        lv, hv = weteq_raw(lo, hi)
+        if not (1 <= lv <= 100 or lo is None) or not (0 <= hv <= 99 or hi is None):
+            ok = False; print(f"{pname}: wet EQ out of range ({lv}, {hv})")
     for pname, hz in DAMPF.items():
         if pname not in {p[0] for p in PRESETS}:
             ok = False; print(f"DAMPF entry for unknown preset: {pname}")
@@ -260,6 +289,9 @@ def write():
             ov = dict(ov, **{"Bass Mult": bm, "Crossover": xo})
         if pname in DAMPF:
             ov = dict(ov, **{"Damp Freq": dampf_raw(DAMPF[pname])})
+        if pname in WETEQ:
+            lv, hv = weteq_raw(*WETEQ[pname])
+            ov = dict(ov, **{"Wet Low Cut": lv, "Wet High Cut": hv})
         PRESETS[i] = (pname, ov, c)
     lines = ['<?xml version="1.0" encoding="utf-8"?>', "<PresetDictionary>"]
     for pname, ov, comment in PRESETS:

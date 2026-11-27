@@ -1,4 +1,4 @@
-// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.4.0
+// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.5.0
 //
 // Copyright (C) 2026 The Pedal
 //
@@ -30,6 +30,7 @@
 //   • Separate Wet / Dry level controls.
 //   • Bass Mult / Crossover — low frequencies decay faster or slower than the
 //     mids (Lexicon-style), as in real halls.
+//   • Wet Low Cut / Wet High Cut — 12 dB/oct filters on the reverb output only.
 //   • Damping / Damp Freq — the high band decays faster than the mids via a
 //     high shelf in each tank; Freeze holds the full spectrum.
 //   • Parameter readouts in real units (s, ms, Hz, dB) via DescribeValue.
@@ -100,7 +101,7 @@ namespace WDE.PedalHallverb
         OutputCount = 1)]
     public class PedalHallverbMachine : IBuzzMachine
     {
-        internal const string Version = "2.4.0";
+        internal const string Version = "2.5.0";
 
         IBuzzMachineHost host;
 
@@ -172,6 +173,16 @@ namespace WDE.PedalHallverb
             Name = "Damp Freq", Description = "Where Damping starts (high-shelf midpoint, 1–12 kHz)")]
         public int DampFreq { get; set; }
 
+        // ── New in v2.5.0 (appended) ─────────────────────────────────────────
+
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 0,
+            Name = "Wet Low Cut", Description = "High-pass on the reverb output only (Off, 20 Hz–1 kHz)")]
+        public int WetLowCut { get; set; }
+
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 100,
+            Name = "Wet High Cut", Description = "Low-pass on the reverb output only (1–20 kHz, Off)")]
+        public int WetHighCut { get; set; }
+
         // ── Delay-line layout ─────────────────────────────────────────────────
         //
         // Lengths are Dattorro hall-scale samples at the 29 761 Hz reference.
@@ -223,6 +234,9 @@ namespace WDE.PedalHallverb
         int _w;                                 // shared write counter
 
         float _hL1, _hL2, _hR1, _hR2;           // tank high-shelf states (Damping)
+        float _wlcL1, _wlcL2, _wlcR1, _wlcR2;   // wet low-cut (HP) states
+        float _whcL1, _whcL2, _whcR1, _whcR2;   // wet high-cut (LP) states
+        float _wlcHz, _whcHz;                   // smoothed wet EQ cutoffs
         float _trebExpC;                        // smoothed high-band gain exponent
         float _sL1, _sL2, _sR1, _sR2;           // tank low-shelf states (Bass Mult)
         float _bassExpC;                        // smoothed low-band gain exponent
@@ -337,6 +351,12 @@ namespace WDE.PedalHallverb
                 case "Damp Freq":
                     return FormatHz(DampFreqHz(value));
 
+                case "Wet Low Cut":
+                    return value <= 0 ? "Off" : FormatHz(WetLowCutHz(value));
+
+                case "Wet High Cut":
+                    return value >= 100 ? "Off" : FormatHz(WetHighCutHz(value));
+
                 case "Size":
                 case "Mod Depth":
                 case "Early Mix":
@@ -363,6 +383,35 @@ namespace WDE.PedalHallverb
         static float BassMultOf(int v) => 0.5f + v * 0.05f;
         static float DampMultOf(int v) => 1f - v * 0.008f;              // 1.00x .. 0.20x
         static float DampFreqHz(int v) => 1000f * MathF.Pow(12f, v / 100f);  // 1–12 kHz
+        static float WetLowCutHz(int v)  => 20f * MathF.Pow(50f, v / 100f);   // 20 Hz–1 kHz
+        static float WetHighCutHz(int v) => 1000f * MathF.Pow(20f, v / 100f); // 1–20 kHz
+
+        // Off positions: the low cut parks at 5 Hz (inaudible, also blocks the
+        // anti-denormal DC); the high cut parks at its ceiling and is bypassed
+        // once it gets there.
+        float WetLowCutTarget()  => WetLowCut <= 0 ? 5f : WetLowCutHz(WetLowCut);
+        float WetHighCutTarget() => WetHighCut >= 100 ? WetHighCutCeil() : MathF.Min(WetHighCutHz(WetHighCut), WetHighCutCeil());
+        float WetHighCutCeil()   => _sr * 0.45f;
+
+        // RBJ second-order Butterworth (Q = 0.7071) low-pass or high-pass.
+        static void Pass(bool highPass, float hz, int sr,
+                         out float b0, out float b1, out float b2, out float a1, out float a2)
+        {
+            float w  = MathF.Tau * hz / sr;
+            float cs = MathF.Cos(w);
+            float al = MathF.Sin(w) * 0.70710678f;      // sin(w) / (2Q), Q = 1/sqrt2
+            float a0 = 1f + al;
+            if (highPass)
+            {
+                b0 = (1f + cs) * 0.5f / a0; b1 = -(1f + cs) / a0; b2 = b0;
+            }
+            else
+            {
+                b0 = (1f - cs) * 0.5f / a0; b1 = (1f - cs) / a0;  b2 = b0;
+            }
+            a1 = -2f * cs / a0;
+            a2 = (1f - al) / a0;
+        }
         static float CrossoverHz(int v) => 100f * MathF.Pow(10f, v / 100f);
 
         // Per-tank decay is dec (cross-feed) x dec x shelf.  For the low band to
@@ -479,6 +528,10 @@ namespace WDE.PedalHallverb
             _inGainC = freeze ? 0f : 1f;
             _bassExpC = BassExponent(BassMult);
             _trebExpC = TrebleExponent(Damping);
+            _wlcL1 = _wlcL2 = _wlcR1 = _wlcR2 = 0f;
+            _whcL1 = _whcL2 = _whcR1 = _whcR2 = 0f;
+            _wlcHz = WetLowCutTarget();
+            _whcHz = WetHighCutTarget();
         }
 
         float PreDelaySamplesTarget() =>
@@ -556,6 +609,15 @@ namespace WDE.PedalHallverb
             if (MathF.Abs(trebExpT - _trebExpC) < 1e-4f) _trebExpC = trebExpT;
             Shelf(true, ShelfGain(decT, _trebExpC), DampFreqHz(DampFreq), _sr,
                   out float hb0, out float hb1, out float hb2, out float ha1, out float ha2);
+
+            // Wet EQ: cutoffs glide in the log domain, coefficients per block.
+            float eqK = BlockCoef(n, 0.03f, _sr);
+            _wlcHz = MathF.Exp(MathF.Log(_wlcHz) + (MathF.Log(WetLowCutTarget()) - MathF.Log(_wlcHz)) * eqK);
+            _whcHz = MathF.Exp(MathF.Log(_whcHz) + (MathF.Log(WetHighCutTarget()) - MathF.Log(_whcHz)) * eqK);
+            if (MathF.Abs(_whcHz - WetHighCutTarget()) < 1f) _whcHz = WetHighCutTarget();
+            bool hcBypass = WetHighCut >= 100 && _whcHz >= WetHighCutCeil() - 1f;
+            Pass(true,  _wlcHz, _sr, out float lb0, out float lb1, out float lb2, out float la1, out float la2);
+            Pass(false, _whcHz, _sr, out float pb0, out float pb1, out float pb2, out float pa1, out float pa2);
 
             // LFO: rate 0 → 5 Hz, depth 0 → 20 samples
             float lfoInc   = ModRate  / 100f * 5f * MathF.Tau / _sr;
@@ -686,10 +748,33 @@ namespace WDE.PedalHallverb
                 float wL   = mid + side;
                 float wR   = mid - side;
 
+                // Wet signal (late tail + early reflections) → wet EQ
+                float early = _earlyC;
+                float eL = wL + erL * early;
+                float eR = wR + erR * early;
+
+                float yL = lb0 * eL + _wlcL1;                   // low cut (HP)
+                _wlcL1 = lb1 * eL - la1 * yL + _wlcL2;
+                _wlcL2 = lb2 * eL - la2 * yL;
+                float yR = lb0 * eR + _wlcR1;
+                _wlcR1 = lb1 * eR - la1 * yR + _wlcR2;
+                _wlcR2 = lb2 * eR - la2 * yR;
+
+                if (!hcBypass)                                  // high cut (LP)
+                {
+                    float zL = pb0 * yL + _whcL1;
+                    _whcL1 = pb1 * yL - pa1 * zL + _whcL2;
+                    _whcL2 = pb2 * yL - pa2 * zL;
+                    float zR = pb0 * yR + _whcR1;
+                    _whcR1 = pb1 * yR - pa1 * zR + _whcR2;
+                    _whcR2 = pb2 * yR - pa2 * zR;
+                    yL = zL; yR = zR;
+                }
+
                 // Mix
-                float wet = _wetC, dry = _dryC, early = _earlyC;
-                output[i].L = inL * dry + (wL + erL * early) * wet;
-                output[i].R = inR * dry + (wR + erR * early) * wet;
+                float wet = _wetC, dry = _dryC;
+                output[i].L = inL * dry + yL * wet;
+                output[i].R = inR * dry + yR * wet;
 
                 _w = w + 1;
             }

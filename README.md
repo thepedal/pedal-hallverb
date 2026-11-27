@@ -46,6 +46,9 @@ Key features:
 - **Bass Mult / Crossover** — a second-order low shelf in each tank makes the lows
   decay up to 2x longer (warm halls, cathedrals) or down to 0.5x (tight, clear
   vocals) without changing the mid-band decay.
+- **Wet Low Cut / Wet High Cut** — shape the reverb (early reflections and tail)
+  to sit in a mix without touching the dry signal. Unlike Low Cut, which filters
+  what goes into the reverb, these filter what comes out.
 - **Damping / Damp Freq** — a matching high shelf makes the highs decay faster than
   the mids, from the frequency you choose. Freeze bypasses it, so a frozen tail
   keeps its brightness.
@@ -115,9 +118,13 @@ python gen_presets.py --check   # check only
 | Bass Mult   | 0–30    | 10      | 0.50x–2.00x (s) | Low-band decay relative to Decay; also shows the low RT60 |
 | Crossover   | 0–100   | 60      | 100 Hz–1 kHz    | Where the Bass Mult low band starts (shelf midpoint) |
 | Damp Freq   | 0–100   | 72      | 1–12 kHz        | Where Damping starts (shelf midpoint) |
+| Wet Low Cut | 0–100   | 0 (Off) | Off, 20 Hz–1 kHz | 12 dB/oct high-pass on the reverb output only |
+| Wet High Cut| 0–100   | 100 (Off)| 1–20 kHz, Off  | 12 dB/oct low-pass on the reverb output only |
 
 ## Changelog
 
+- **2.5.0** — Wet Low Cut and Wet High Cut (appended; both Off by default, so
+  earlier songs sound the same). Presets updated.
 - **2.4.0** — Damping is now a high shelf: it sets the high-band decay ratio
   (1.00x–0.20x) instead of a fixed one-pole cutoff, and the new Damp Freq (appended)
   sets where it starts. Songs saved with earlier versions load, but their Damping
