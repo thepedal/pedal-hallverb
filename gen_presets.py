@@ -219,11 +219,17 @@ PRESETS = [
 
 TANK_LOOP_SEC = (1008 + 6680 + 2700 + 5580 + 1362 + 6326 + 3984 + 4745) / 29761.0
 
-def rt60(decay, size):
+ALLPASS_TAIL_SEC = 1.72   # mirrors AllpassTailSec in PedalHallverb.cs
+
+def rt60(decay, size, m=1.0):
+    # Mirrors Rt60 in PedalHallverb.cs: tank decay x band multiplier, combined
+    # root-sum-square with the tank allpasses' own tail (scales with Size).
     dec = decay / 100 * 0.95
     if dec <= 0.001:
         return None
-    return 3 * TANK_LOOP_SEC * size / 100 / (-4 * math.log10(dec))
+    t = 3 * TANK_LOOP_SEC * size / 100 / (-4 * math.log10(dec)) * m
+    k = ALLPASS_TAIL_SEC * size / 100
+    return math.sqrt(t * t + k * k)
 
 def eff_mult(dec, expo):
     # Mirrors EffectiveMult in PedalHallverb.cs (shelf limited to 0.03..8)
@@ -303,8 +309,8 @@ def write():
         elif not t:
             tail = "very short tail"
         else:
-            lo = t * eff_mult(dec, 2 / (0.5 + vals["Bass Mult"] * 0.05) - 1)
-            hi = t * eff_mult(dec, 2 / (1 - vals["Damping"] * 0.008) - 1)
+            lo = rt60(vals["Decay"], vals["Size"], eff_mult(dec, 2 / (0.5 + vals["Bass Mult"] * 0.05) - 1))
+            hi = rt60(vals["Decay"], vals["Size"], eff_mult(dec, 2 / (1 - vals["Damping"] * 0.008) - 1))
             tail = f"RT60 about {t:.1f} s, lows {lo:.1f} s, highs {hi:.1f} s"
 
         lines.append(f"  <Item Key={quoteattr(pname)}>")

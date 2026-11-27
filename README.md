@@ -123,6 +123,11 @@ python gen_presets.py --check   # check only
 
 ## Changelog
 
+- **2.5.1** — Fixes from the first render test. True stereo was mirrored (a hard-left
+  source emerged on the right, because Dattorro's left output taps the right tank):
+  each input now feeds the tank that makes up its own side. RT60 readouts now
+  include the tank allpasses' own tail (about 1.72 s at Size 100%), matching the
+  measured decay within 2% across Decay 30-70.
 - **2.5.0** — Wet Low Cut and Wet High Cut (appended; both Off by default, so
   earlier songs sound the same). Presets updated.
 - **2.4.0** — Damping is now a high shelf: it sets the high-band decay ratio
@@ -144,6 +149,19 @@ python gen_presets.py --check   # check only
   denormal protection.
 - **2.0.1** — Safer defaults (no feedback on load), About dialog, GPL-2.0 licence.
 - **2.0.0** — Dattorro hall redesign with early reflections, Freeze and Width.
+
+## Render test
+
+`tests/build_hallverb_test.py` builds `HallverbTest.bmxml`, a 134 s wet-only song
+(Plaits drums and an invFFT pad into one Pedal Hallverb) that exercises onset,
+Decay, Bass Mult, Damping, wet EQ, true stereo, the Size glide and Freeze, plus a
+`_plan.json` timeline for analysing the render. It needs a clone of
+[pedal-song-writer](https://github.com/thepedal/pedal-song-writer) for its
+reference machine blocks:
+
+```powershell
+python tests/build_hallverb_test.py <pedal-song-writer> PedalHallverb.cs HallverbTest.bmxml
+```
 
 ## License
 

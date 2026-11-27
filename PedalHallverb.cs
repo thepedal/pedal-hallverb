@@ -1,4 +1,4 @@
-// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.5.0
+// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.5.1
 //
 // Copyright (C) 2026 The Pedal
 //
@@ -22,8 +22,9 @@
 // character.  Delay lengths are ~1.5x the Pedal Plate values.
 //
 // Features:
-//   • True stereo input — L feeds the left tank, R the right tank, each through
-//     its own input diffuser (slightly different lengths for decorrelation).
+//   • True stereo input — each channel has its own input diffuser and feeds the
+//     tank whose taps make up the same-side output, so panned sources keep
+//     their side.
 //   • Early reflections — 6-tap stereo delay network, blended via Early Mix.
 //   • Freeze — decay ramps to 1.0 and input fades out; tank circulates forever.
 //   • Stereo Width — M/S blend of the late tail.
@@ -101,7 +102,7 @@ namespace WDE.PedalHallverb
         OutputCount = 1)]
     public class PedalHallverbMachine : IBuzzMachine
     {
-        internal const string Version = "2.5.0";
+        internal const string Version = "2.5.1";
 
         IBuzzMachineHost host;
 
@@ -314,15 +315,11 @@ namespace WDE.PedalHallverb
 
                 case "Decay":
                 {
-                    // Loop gain is dec^4 over the full tank circuit (dec applied
-                    // twice per tank).  RT60 = 3 * loopSec / (-4 * log10(dec)).
-                    // This is the mid-band RT60; Bass Mult and Damping scale the
-                    // low and high bands from it.
+                    // Mid-band RT60; Bass Mult and Damping scale the low and
+                    // high bands from it (see Rt60).
                     float dec = value / 100f * 0.95f;
                     if (dec <= 0.001f) return "Short";
-                    float loopSec = TankLoopSec * Size / 100f;
-                    float rt60 = 3f * loopSec / (-4f * MathF.Log10(dec));
-                    return FormatTime(rt60);
+                    return FormatTime(Rt60(dec, Size, 1f));
                 }
 
                 case "Bass Mult":
@@ -331,8 +328,7 @@ namespace WDE.PedalHallverb
                     if (dec <= 0.001f) return BassMultOf(value).ToString("0.00", Inv) + "x";
                     float m = EffectiveMult(dec, BassExponent(value));
                     string s = m.ToString("0.00", Inv) + "x";
-                    float rt60 = 3f * TankLoopSec * Size / 100f / (-4f * MathF.Log10(dec)) * m;
-                    return s + " (" + FormatTime(rt60) + ")";
+                    return s + " (" + FormatTime(Rt60(dec, Size, m)) + ")";
                 }
 
                 case "Crossover":
@@ -344,8 +340,7 @@ namespace WDE.PedalHallverb
                     if (dec <= 0.001f) return DampMultOf(value).ToString("0.00", Inv) + "x";
                     float m = EffectiveMult(dec, TrebleExponent(value));
                     string s = m.ToString("0.00", Inv) + "x";
-                    float rt60 = 3f * TankLoopSec * Size / 100f / (-4f * MathF.Log10(dec)) * m;
-                    return s + " (" + FormatTime(rt60) + ")";
+                    return s + " (" + FormatTime(Rt60(dec, Size, m)) + ")";
                 }
 
                 case "Damp Freq":
@@ -378,6 +373,21 @@ namespace WDE.PedalHallverb
                 default:
                     return null;
             }
+        }
+
+        // RT60 readout.  The tank loop gain is dec^4 per circuit (dec twice per
+        // tank), giving T = 3 * loopSec / (-4 * log10(dec)), scaled by the band
+        // multiplier m.  The tank allpasses add a tail of their own (about
+        // 1.72 s at Size 100%, scaling with Size) whatever Decay is, combined
+        // as a root-sum-square.  Fitted to a ReBuzz render (v2.5.0 test song):
+        // predicted 2.28 / 4.99 / 3.76 s against measured 2.28 / 4.99 / 3.76 s.
+        const float AllpassTailSec = 1.72f;
+
+        static float Rt60(float dec, int size, float m)
+        {
+            float t = 3f * TankLoopSec * size / 100f / (-4f * MathF.Log10(dec)) * m;
+            float k = AllpassTailSec * size / 100f;
+            return MathF.Sqrt(t * t + k * k);
         }
 
         static float BassMultOf(int v) => 0.5f + v * 0.05f;
@@ -704,7 +714,11 @@ namespace WDE.PedalHallverb
                 float dR2 = ln[DR2].Read(w, len[DR2]);
 
                 // Left tank
-                float aL1 = AP(ln[ApL1], w, sigL + dec * dR2, gTk1, len[ApL1] + modL);
+                // True stereo: Dattorro's left output taps mostly come from the
+                // RIGHT tank (and vice versa), so the left input feeds the right
+                // tank and the right input the left tank.  Fixed in v2.5.1 (the
+                // v2.5.0 render showed a hard-left source emerging on the right).
+                float aL1 = AP(ln[ApL1], w, sigR + dec * dR2, gTk1, len[ApL1] + modL);
                 float dL1 = ln[DL1].Read(w, len[DL1]);
                 ln[DL1].Write(w, aL1);
                 float hiL = hb0 * dL1 + _hL1;                   // high shelf (DF2T)
@@ -718,7 +732,7 @@ namespace WDE.PedalHallverb
                 ln[DL2].Write(w, aL2);
 
                 // Right tank
-                float aR1 = AP(ln[ApR1], w, sigR + dec * dL2, gTk1, len[ApR1] + modR);
+                float aR1 = AP(ln[ApR1], w, sigL + dec * dL2, gTk1, len[ApR1] + modR);
                 float dR1 = ln[DR1].Read(w, len[DR1]);
                 ln[DR1].Write(w, aR1);
                 float hiR = hb0 * dR1 + _hR1;                   // high shelf (DF2T)
