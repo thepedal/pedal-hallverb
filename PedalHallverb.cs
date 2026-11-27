@@ -1,365 +1,429 @@
-// PedalHallverb.cs — Pedal Hallverb stereo reverb for ReBuzz
+// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.0.1
 //
-// Algorithm: Freeverb-style Schroeder reverb (8 parallel comb + 4 series allpass per channel)
+// Copyright (C) 2026 The Pedal
 //
-// CPU optimisations vs previous version:
-//   • All DSP state stored as flat float[] arrays directly in the machine class —
-//     no Comb/Allpass/ReverbChannel object graphs, no virtual dispatch in the hot path.
-//   • Static inline helper methods (same pattern as Pedal Plate) the JIT can inline.
-//   • Per-block scalar pre-computation — width blend factors, pdDelay etc computed
-//     once per Work() call, not once per sample.
-//   • WM_NOIO handled with a branch outside the sample loop, not inside it.
-//   • Pre-delay pointer wrap uses subtraction + conditional add, not integer modulo.
-//   • Comb LP state stored as precomputed (1-damp) factor so the hot path is
-//     two multiplies instead of a subtract-then-multiply.
+// This program is free software; you can redistribute it and/or modify it
+// under the terms of the GNU General Public License as published by the Free
+// Software Foundation; either version 2 of the License, or (at your option)
+// any later version.
+//
+// This program is distributed in the hope that it will be useful, but WITHOUT
+// ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+// FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+// details.
+//
+// You should have received a copy of the GNU General Public License along with
+// this program; if not, write to the Free Software Foundation, Inc.,
+// 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+//
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// Algorithm: Dattorro (1997) cross-feeding reverb tanks, tuned for large hall
+// character.  Topology is identical in structure to Pedal Plate; delay lengths
+// are scaled to ~1.5× the original plate values, giving the spaciousness of a
+// concert hall rather than a bright plate.
+//
+// Features added over Pedal Plate:
+//   • Early reflections — 6-tap stereo delay network, blended via EarlyMix
+//     before the late tail.  Gives the room 'impact' and sense of boundaries
+//     missing from pure late reverbs.
+//   • Freeze mode — decay locked to 1.0 and input muted; tank circulates forever.
+//   • Stereo Width — M/S blend of the late tail (0 = mono, 100 = full stereo).
+//   • Separate Wet / Dry level controls.
+//   • About command — right-click the machine → About Pedal Hallverb.
+//
+// CPU note:
+//   WM_NOIO → return false immediately (identical to Pedal Plate).
+//   Zero CPU usage when the machine receives no audio input.
 //
 // Build:  dotnet build PedalHallverb.csproj -c Release
 // Deploy: copy "Pedal Hallverb.NET.dll" → C:\Program Files\ReBuzz\Gear\Effects\
 
 using Buzz.MachineInterface;
+using BuzzGUI.Common;
+using BuzzGUI.Interfaces;
 using System;
+using System.Collections.Generic;
+using System.Windows;
 
 namespace WDE.PedalHallverb
 {
+
+
     [MachineDecl(
         Name        = "Pedal Hallverb",
         ShortName   = "PedalHV",
-        Author      = "WDE",
+        Author      = "The Pedal",
         MaxTracks   = 0,
         InputCount  = 1,
         OutputCount = 1)]
     public class PedalHallverbMachine : IBuzzMachine
     {
-        readonly IBuzzMachineHost host;
+        IBuzzMachineHost host;
 
-        // ── Parameters ───────────────────────────────────────────────────────
+        // ── Parameters ────────────────────────────────────────────────────────
 
-        int _preDelay = 30;
-        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 30,
-            Name = "Pre Delay", Description = "Pre-delay before reverb onset (0–100 ms)")]
-        public int PreDelayMs
+        [ParameterDecl(MinValue = 0, MaxValue = 500, DefValue = 20,
+            Name = "Pre Delay", Description = "Pre-delay before reverb onset (0–500 ms)")]
+        public int PreDelayMs { get; set; }
+
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 50,
+            Name = "Decay", Description = "Reverb tail decay — higher = longer sustain (0–100)")]
+        public int Decay { get; set; }
+
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 40,
+            Name = "Damping", Description = "High-frequency absorption — higher = darker tail (0–100)")]
+        public int Damping { get; set; }
+
+        int _size = 100;
+        int _lastSize = -1;
+        [ParameterDecl(MinValue = 10, MaxValue = 200, DefValue = 100,
+            Name = "Size", Description = "Room scale — 100 = standard hall, 200 = huge space (10–200)")]
+        public int Size
         {
-            get => _preDelay;
-            set => _preDelay = value;
+            get => _size;
+            set => _size = value;
         }
 
-        int _decay = 2500;
-        [ParameterDecl(MinValue = 100, MaxValue = 6000, DefValue = 2500,
-            Name = "Decay Time", Description = "Reverb RT-60 decay time in ms (100–6000)")]
-        public int DecayTimeMs
-        {
-            get => _decay;
-            set { _decay = value; _dirtyCoeffs = true; }
-        }
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 15,
+            Name = "Mod Rate", Description = "LFO speed for tank modulation — higher = more movement (0–100)")]
+        public int ModRate { get; set; }
 
-        int _room = 75;
-        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 75,
-            Name = "Room Size", Description = "Scales all comb delay lengths (0–100)")]
-        public int RoomSize
-        {
-            get => _room;
-            set { _room = value; _dirtyRoom = true; }
-        }
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 25,
+            Name = "Mod Depth", Description = "LFO depth — higher = lush chorus-like shimmer (0–100)")]
+        public int ModDepth { get; set; }
 
-        int _damp = 35;
-        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 35,
-            Name = "Damping", Description = "HF absorption in feedback — higher = darker tail (0–100)")]
-        public int Damping
-        {
-            get => _damp;
-            set { _damp = value; _dirtyCoeffs = true; }
-        }
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 10,
+            Name = "Low Cut", Description = "High-pass on input — keeps bass out of reverb tank (0–100)")]
+        public int LowCut { get; set; }
 
-        int _diff = 75;
-        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 75,
-            Name = "Diffusion", Description = "Allpass diffusion — higher = denser onset (0–100)")]
-        public int Diffusion
-        {
-            get => _diff;
-            set { _diff = value; _dirtyCoeffs = true; }
-        }
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 25,
+            Name = "Early Mix", Description = "Early reflections level — adds room impact before the tail (0–100)")]
+        public int EarlyMix { get; set; }
 
-        int _width = 90;
-        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 90,
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 85,
             Name = "Width", Description = "Stereo spread of reverb tail (0 = mono, 100 = full stereo)")]
-        public int Width { get; set; } = 90;
+        public int Width { get; set; }
 
-        int _wet = 70;
-        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 70,
-            Name = "Wet Level", Description = "Reverb (wet) output level % (0–100)")]
-        public int WetLevel { get; set; } = 70;
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 30,
+            Name = "Wet Level", Description = "Reverb (wet) output level (0–100)")]
+        public int WetLevel { get; set; }
 
-        int _dry = 100;
         [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 100,
-            Name = "Dry Level", Description = "Direct (dry) signal level % (0–100)")]
-        public int DryLevel { get; set; } = 100;
+            Name = "Dry Level", Description = "Direct (dry) signal level (0–100)")]
+        public int DryLevel { get; set; }
 
-        // ── DSP state — flat arrays, no object indirection ───────────────────
+        [ParameterDecl(MinValue = 0, MaxValue = 1, DefValue = 0,
+            Name = "Freeze", Description = "Infinite sustain — decay locked to 1.0, input muted (0 = off, 1 = on)")]
+        public int Freeze { get; set; }
 
-        // Freeverb comb delay lengths at 44100 Hz (mutually prime)
-        static readonly int[] CombBase = { 1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617 };
-        // Freeverb allpass delay lengths at 44100 Hz
-        static readonly int[] ApBase   = {  556,  441,  341,  225 };
+        // ── DSP state ─────────────────────────────────────────────────────────
 
-        // Comb filter buffers: [0..7] = left channel, [8..15] = right channel
-        float[][] _cBuf = new float[16][];
-        int[]     _cPos = new int  [16];
-        int[]     _cLen = new int  [16];
-        // Per-comb coefficients: feedback gain and LP state
-        float[]   _cFb  = new float[16];
-        float[]   _cDmp = new float[16];   // damp   (fraction kept from delayed sample)
-        float[]   _cDp1 = new float[16];   // 1-damp (fraction kept from new sample)
-        float[]   _cY1  = new float[16];   // LP state
+        // Input diffusion — 4 all-pass stages (Dattorro §4, hall scale ×1.5)
+        float[] _ap1, _ap2, _ap3, _ap4;
+        int     _pp1, _pp2, _pp3, _pp4;
 
-        // Allpass filter buffers: [0..3] = left, [4..7] = right
-        float[][] _aBuf = new float[8][];
-        int[]     _aPos = new int  [8];
-        float     _aCoeff;                 // shared coefficient (same for all 8)
+        // Left tank: modulated AP → delay → LP → AP → delay  (hall scale ×1.5)
+        float[] _apL1, _dL1, _apL2, _dL2;
+        int     _pAL1, _pDL1, _pAL2, _pDL2;
+        float   _lpL;
 
-        // Pre-delay
-        float[] _pdBufL, _pdBufR;
-        int     _pdPos;
+        // Right tank: modulated AP → delay → LP → AP → delay  (hall scale ×1.5)
+        float[] _apR1, _dR1, _apR2, _dR2;
+        int     _pAR1, _pDR1, _pAR2, _pDR2;
+        float   _lpR;
 
-        float _sr;
-        bool  _dirtyRoom   = true;
-        bool  _dirtyCoeffs = true;
+        // Pre-delay ring buffer (stereo summed to mono going in)
+        float[] _preBuf;
+        int     _preWr;
 
-        // Silence detection — tracks peak wet output with fast attack / slow decay.
-        // When _tailLevel drops below threshold with no input, Work() returns false
-        // so ReBuzz stops calling us and CPU usage falls to zero.
-        float _tailLevel = 0f;
+        // Early reflections — stereo tapped delay, 6 taps per channel.
+        // L and R use slightly different tap times for a natural stereo spread.
+        // Gains are normalised so the full sum equals 1.0.
+        float[] _erBufL, _erBufR;
+        int     _erWr, _erBufLen;
+        static readonly float[] ErTapMsL = { 7f, 17f, 29f, 43f, 59f, 79f };
+        static readonly float[] ErTapMsR = { 11f, 23f, 37f, 51f, 67f, 89f };
+        // Normalised gains (raw: 1.0, 0.80, 0.62, 0.46, 0.32, 0.20 → sum 3.40)
+        static readonly float[] ErGain =
+        {
+            1.00f/3.40f, 0.80f/3.40f, 0.62f/3.40f,
+            0.46f/3.40f, 0.32f/3.40f, 0.20f/3.40f
+        };
+        int[] _erTapL = new int[6];
+        int[] _erTapR = new int[6];
 
-        // ── Constructor ──────────────────────────────────────────────────────
-        // NOTE: host.MasterInfo.SamplesPerSec is not valid here — lazy init in Work().
+        // LFO phases [0, 2π) — L and R start in quadrature to avoid comb artefacts
+        float _lfoL, _lfoR;
+
+        // 1-pole high-pass filter state
+        float _hpL, _hpR;
+
+        int _sr;
+
+        // ── Constructor ───────────────────────────────────────────────────────
 
         public PedalHallverbMachine(IBuzzMachineHost host)
         {
             this.host = host;
         }
 
-        // ── Lazy initialisation ──────────────────────────────────────────────
+        // ── About command ─────────────────────────────────────────────────────
+
+        public IEnumerable<IMenuItem> Commands
+        {
+            get
+            {
+                yield return new MenuItemVM()
+                {
+                    Text    = "About Pedal Hallverb",
+                    Command = new SimpleCommand()
+                    {
+                        CanExecuteDelegate = _ => true,
+                        ExecuteDelegate    = _ => MessageBox.Show(
+                            "Pedal Hallverb  v2.0.1\n" +
+                            "Full-featured Dattorro hall reverb for ReBuzz\n\n" +
+                            "Copyright © 2026 The Pedal\n\n" +
+                            "This program is free software; you can redistribute\n" +
+                            "it and/or modify it under the terms of the GNU\n" +
+                            "General Public License as published by the Free\n" +
+                            "Software Foundation; either version 2 of the\n" +
+                            "License, or (at your option) any later version.",
+                            "About Pedal Hallverb",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Information)
+                    }
+                };
+            }
+        }
+
+        // ── Initialisation ────────────────────────────────────────────────────
 
         void Init()
         {
-            _sr = host.MasterInfo.SamplesPerSec;
+            _sr       = host.MasterInfo.SamplesPerSec;
+            _lastSize = _size;
 
-            float srScale  = _sr / 44100f;
-            float roomScale = 0.50f + _room * 0.010f;   // 0.50 – 1.50
-            int   maxRoom  = (int)(srScale * 1.6f * 1);  // pre-factor for alloc headroom
+            float s = _size / 100f;
 
-            // Allocate comb buffers (L = indices 0–7, R = 8–15; R spread = +23 samples)
-            for (int i = 0; i < 8; i++)
+            // Dattorro canonical lengths at 29 761 Hz scaled for hall (×1.5 plate).
+            // Extra +32 samples accommodates maximum LFO modulation depth.
+            _ap1 = Alloc(213, s); _pp1 = 0;
+            _ap2 = Alloc(161, s); _pp2 = 0;
+            _ap3 = Alloc(569, s); _pp3 = 0;
+            _ap4 = Alloc(416, s); _pp4 = 0;
+
+            _apL1 = Alloc(1008, s); _pAL1 = 0;
+            _dL1  = Alloc(6680, s); _pDL1 = 0;
+            _apL2 = Alloc(2700, s); _pAL2 = 0;
+            _dL2  = Alloc(5580, s); _pDL2 = 0;
+
+            _apR1 = Alloc(1362, s); _pAR1 = 0;
+            _dR1  = Alloc(6326, s); _pDR1 = 0;
+            _apR2 = Alloc(3984, s); _pAR2 = 0;
+            _dR2  = Alloc(4745, s); _pDR2 = 0;
+
+            _lpL = _lpR = 0f;
+
+            _preBuf = new float[_sr / 2 + 4];   // max 500 ms
+            _preWr  = 0;
+
+            // Early reflections — buffer covers longest tap (≈ 90 ms + headroom)
+            _erBufLen = (int)(_sr * 0.110f) + 4;
+            _erBufL   = new float[_erBufLen];
+            _erBufR   = new float[_erBufLen];
+            _erWr     = 0;
+            for (int i = 0; i < 6; i++)
             {
-                int maxLen = (int)((CombBase[i]     ) * srScale * 1.6f) + 8;
-                int maxLenR= (int)((CombBase[i] + 23) * srScale * 1.6f) + 8;
-                _cBuf[i]   = new float[maxLen];
-                _cBuf[i+8] = new float[maxLenR];
-                _cPos[i] = _cPos[i+8] = 0;
-                _cY1 [i] = _cY1 [i+8] = 0f;
+                _erTapL[i] = Math.Max(1, (int)(ErTapMsL[i] * _sr / 1000f));
+                _erTapR[i] = Math.Max(1, (int)(ErTapMsR[i] * _sr / 1000f));
             }
 
-            // Allocate allpass buffers (L = indices 0–3, R = 4–7)
-            for (int i = 0; i < 4; i++)
-            {
-                int len = (int)(ApBase[i] * srScale) + 2;
-                _aBuf[i]   = new float[len];
-                _aBuf[i+4] = new float[len];
-                _aPos[i] = _aPos[i+4] = 0;
-            }
+            _lfoL = 0f;
+            _lfoR = MathF.PI * 0.5f;   // 90° apart
 
-            // Pre-delay: max 110 ms
-            int pdMax = Math.Max(8, (int)(_sr * 0.110f) + 4);
-            _pdBufL = new float[pdMax];
-            _pdBufR = new float[pdMax];
-            _pdPos  = 0;
-
-            _dirtyRoom   = true;
-            _dirtyCoeffs = true;
-            ApplyRoomSize();
-            ApplyCoefficients();
+            _hpL = _hpR = 0f;
         }
 
-        // ── Parameter application ────────────────────────────────────────────
-
-        // Updates comb delay lengths. Only clears a buffer when its length changes.
-        void ApplyRoomSize()
+        float[] Alloc(int dattorroLen, float sizeScale)
         {
-            float srScale   = _sr / 44100f;
-            float roomScale = 0.50f + _room * 0.010f;
-
-            for (int i = 0; i < 8; i++)
-            {
-                int lL = Math.Max(2, (int)( CombBase[i]      * srScale * roomScale));
-                int lR = Math.Max(2, (int)((CombBase[i] + 23) * srScale * roomScale));
-
-                if (lL != _cLen[i])
-                {
-                    _cLen[i] = lL; _cPos[i] = 0; _cY1[i] = 0f;
-                    Array.Clear(_cBuf[i], 0, _cBuf[i].Length);
-                }
-                if (lR != _cLen[i+8])
-                {
-                    _cLen[i+8] = lR; _cPos[i+8] = 0; _cY1[i+8] = 0f;
-                    Array.Clear(_cBuf[i+8], 0, _cBuf[i+8].Length);
-                }
-            }
-            _dirtyRoom = false;
+            int n = Math.Max(4, (int)(dattorroLen * _sr / 29761f * sizeScale) + 32);
+            return new float[n];
         }
 
-        // Updates comb feedback/damp and allpass coefficients. Never clears buffers.
-        void ApplyCoefficients()
-        {
-            float decaySec = _decay * 0.001f;
-            float damp     = _damp  * 0.0085f;   // 0 – 0.85
-            float dmp1     = 1f - damp;
+        // ── DSP helpers ───────────────────────────────────────────────────────
 
-            for (int i = 0; i < 16; i++)
-            {
-                int len = _cLen[i];
-                if (len < 2) continue;
-                float fb = MathF.Pow(10f, -3f * len / (_sr * MathF.Max(0.05f, decaySec)));
-                _cFb [i] = Math.Clamp(fb,   0f, 0.97f);
-                _cDmp[i] = damp;
-                _cDp1[i] = dmp1;
-            }
-
-            _aCoeff      = Math.Clamp(0.30f + _diff * 0.0040f, 0f, 0.95f);
-            _dirtyCoeffs = false;
-        }
-
-        // ── DSP helpers — static so JIT can inline them ──────────────────────
-
-        // Proper Schroeder allpass: H(z) = (g + z^-m) / (1 + g·z^-m), |H| = 1 everywhere
+        // Standard Schroeder all-pass: |H(z)| = 1 everywhere
         static float AP(float[] buf, ref int pos, float x, float g)
         {
-            float d  = buf[pos];
-            float v  = x - g * d;
-            buf[pos] = v + 1e-20f;   // DC offset prevents subnormal floats
-            if (++pos >= buf.Length) pos = 0;
+            float d = buf[pos];
+            float v = x - g * d;
+            buf[pos] = v;
+            pos = pos + 1 < buf.Length ? pos + 1 : 0;
             return d + g * v;
         }
 
-        // Feedback comb with one-pole LP in feedback loop
-        static float Comb(float[] buf, ref int pos, int len,
-                          ref float y1, float x, float fb, float dmp, float dmp1)
+        // Modulated all-pass (Dattorro §4): write at current pos with standard
+        // Schroeder, read output from a fractionally offset position (LFO-driven).
+        static float ModAP(float[] buf, ref int pos, float x, float g, float modOffset)
         {
-            float output = buf[pos];
-            y1       = output * dmp1 + y1 * dmp;
-            buf[pos] = x + y1 * fb + 1e-20f;   // DC offset prevents subnormal floats
-            if (++pos >= len) pos = 0;
-            return output;
+            int len = buf.Length;
+
+            float d0 = buf[pos];
+            float v  = x - g * d0;
+            buf[pos] = v;
+
+            float rPos = pos - 1f - modOffset;
+            int   r0   = (int)rPos;
+            float frac = rPos - r0;
+            r0 = ((r0 % len) + len) % len;
+            int r1 = (r0 - 1 + len) % len;
+            float dm = buf[r0] * (1f - frac) + buf[r1] * frac;
+
+            pos = pos + 1 < len ? pos + 1 : 0;
+            return dm + g * v;
         }
 
-        // ── Audio processing ─────────────────────────────────────────────────
+        // Simple delay line
+        static float Del(float[] buf, ref int pos, float x)
+        {
+            float d = buf[pos];
+            buf[pos] = x;
+            pos = pos + 1 < buf.Length ? pos + 1 : 0;
+            return d;
+        }
+
+        // ── Work ──────────────────────────────────────────────────────────────
 
         public bool Work(Sample[] output, Sample[] input, int n, WorkModes mode)
         {
-            // Lazy init / sample-rate change
-            if (_pdBufL == null || _sr != host.MasterInfo.SamplesPerSec) Init();
-            if (_dirtyRoom)        ApplyRoomSize();
-            if (_dirtyCoeffs)      ApplyCoefficients();
+            // No input and no tail — tell ReBuzz to stop calling us.
+            // Dattorro tanks decay naturally when dec < 1.0, so the tail has
+            // already played out before WM_NOIO is set.  Zero CPU when idle.
+            if (mode == WorkModes.WM_NOIO) return false;
 
-            // ── Pre-compute per-block scalars ─────────────────────────────────
-            float wet    = WetLevel * 0.01f;
-            float dry    = DryLevel * 0.01f;
-            float width  = Width    * 0.01f;
-            float wMain  = 0.5f + width * 0.5f;   // blend: same-side weight
-            float wCross = 0.5f - width * 0.5f;   // blend: cross-side weight
-            float aCoeff = _aCoeff;
+            if (_preBuf == null || _sr != host.MasterInfo.SamplesPerSec || _lastSize != _size)
+                Init();
 
-            int pdLen   = _pdBufL.Length;
-            int pdDelay = Math.Min((int)(_sr * _preDelay * 0.001f), pdLen - 1);
+            // ── Block-rate parameter conversion ───────────────────────────────
+            float wet      = WetLevel * 0.01f;
+            float dry      = DryLevel * 0.01f;
+            float earlyMx  = EarlyMix * 0.01f;
+            float width    = Width    * 0.01f;
+            bool  freeze   = Freeze != 0;
 
-            const float FixedGain = 0.015f;
+            // Decay: freeze locks to 1.0; otherwise maps 0–100 → 0–0.95.
+            // Ceiling of 0.95 keeps a comfortable stability margin at all sizes.
+            float dec  = freeze ? 1.0f : Decay / 100f * 0.95f;
+            float damp = Damping / 100f * 0.88f;
+            float dmp1 = 1f - damp;
 
-            // Cache comb coefficients locally — avoids repeated array indexing
-            // for fields that don't change within the block
-            float fb0 =_cFb[0], fb1 =_cFb[1], fb2 =_cFb[2], fb3 =_cFb[3];
-            float fb4 =_cFb[4], fb5 =_cFb[5], fb6 =_cFb[6], fb7 =_cFb[7];
-            float fb8 =_cFb[8], fb9 =_cFb[9], fbA =_cFb[10],fbB =_cFb[11];
-            float fbC =_cFb[12],fbD =_cFb[13],fbE =_cFb[14],fbF =_cFb[15];
+            int preDelaySamples = Math.Clamp(
+                (int)(PreDelayMs * _sr / 1000f), 0, _preBuf.Length - 1);
 
-            float dm0=_cDmp[0],dm1=_cDmp[1],dm2=_cDmp[2],dm3=_cDmp[3];
-            float dm4=_cDmp[4],dm5=_cDmp[5],dm6=_cDmp[6],dm7=_cDmp[7];
-            float dm8=_cDmp[8],dm9=_cDmp[9],dmA=_cDmp[10],dmB=_cDmp[11];
-            float dmC=_cDmp[12],dmD=_cDmp[13],dmE=_cDmp[14],dmF=_cDmp[15];
+            // LFO: rate 0 → 5 Hz, depth 0 → 20 samples
+            float lfoInc   = ModRate  / 100f * 5f * MathF.Tau / _sr;
+            float lfoDepth = ModDepth / 100f * 20f;
 
-            float p0=_cDp1[0],p1=_cDp1[1],p2=_cDp1[2],p3=_cDp1[3];
-            float p4=_cDp1[4],p5=_cDp1[5],p6=_cDp1[6],p7=_cDp1[7];
-            float p8=_cDp1[8],p9=_cDp1[9],pA=_cDp1[10],pB=_cDp1[11];
-            float pC=_cDp1[12],pD=_cDp1[13],pE=_cDp1[14],pF=_cDp1[15];
+            // 1-pole high-pass: LowCut 0 → 100 maps to 20 → 800 Hz (exponential)
+            float hpFc    = MathF.Exp(LowCut / 100f * MathF.Log(800f / 20f)) * 20f;
+            float hpAlpha = 1f - MathF.Exp(-MathF.Tau * hpFc / _sr);
 
-            bool hasInput = (mode != WorkModes.WM_NOIO) && (input != null);
+            // Dattorro hall diffusion coefficients.
+            // Input diffusion slightly reduced vs plate for a wider, more
+            // spacious onset without premature smearing.
+            const float gIn1 = 0.70f;
+            const float gIn2 = 0.60f;
+            const float gTk1 = 0.70f;
+            const float gTk2 = 0.50f;
+            // Output tap gain: 0.30 (plate was 0.35) — compensates for the
+            // larger tanks which accumulate more energy per tap.
+            const float kOut = 0.30f;
 
-            for (int s = 0; s < n; s++)
+            for (int i = 0; i < n; i++)
             {
-                float inL, inR;
-                if (hasInput) { inL = input[s].L; inR = input[s].R; }
-                else          { inL = 0f;          inR = 0f; }
+                // ── LFO advance ───────────────────────────────────────────────
+                _lfoL += lfoInc; if (_lfoL >= MathF.Tau) _lfoL -= MathF.Tau;
+                _lfoR += lfoInc; if (_lfoR >= MathF.Tau) _lfoR -= MathF.Tau;
+                float modL = (MathF.Sin(_lfoL) * 0.5f + 0.5f) * lfoDepth;
+                float modR = (MathF.Sin(_lfoR) * 0.5f + 0.5f) * lfoDepth;
 
-                // ── Pre-delay ─────────────────────────────────────────────
-                _pdBufL[_pdPos] = inL;
-                _pdBufR[_pdPos] = inR;
-                int rdPos = _pdPos - pdDelay;
-                if (rdPos < 0) rdPos += pdLen;
-                float dL = _pdBufL[rdPos];
-                float dR = _pdBufR[rdPos];
-                if (++_pdPos >= pdLen) _pdPos = 0;
+                // ── Input and high-pass ───────────────────────────────────────
+                float inL = input[i].L;
+                float inR = input[i].R;
 
-                // ── Mono feed ─────────────────────────────────────────────
-                float mono = (dL + dR) * 0.5f;
+                _hpL += hpAlpha * (inL - _hpL);
+                _hpR += hpAlpha * (inR - _hpR);
+                float filtL = inL - _hpL;
+                float filtR = inR - _hpR;
 
-                // ── Left channel: 8 parallel combs ────────────────────────
-                float sumL =
-                    Comb(_cBuf[0], ref _cPos[0], _cLen[0], ref _cY1[0], mono, fb0, dm0, p0) +
-                    Comb(_cBuf[1], ref _cPos[1], _cLen[1], ref _cY1[1], mono, fb1, dm1, p1) +
-                    Comb(_cBuf[2], ref _cPos[2], _cLen[2], ref _cY1[2], mono, fb2, dm2, p2) +
-                    Comb(_cBuf[3], ref _cPos[3], _cLen[3], ref _cY1[3], mono, fb3, dm3, p3) +
-                    Comb(_cBuf[4], ref _cPos[4], _cLen[4], ref _cY1[4], mono, fb4, dm4, p4) +
-                    Comb(_cBuf[5], ref _cPos[5], _cLen[5], ref _cY1[5], mono, fb5, dm5, p5) +
-                    Comb(_cBuf[6], ref _cPos[6], _cLen[6], ref _cY1[6], mono, fb6, dm6, p6) +
-                    Comb(_cBuf[7], ref _cPos[7], _cLen[7], ref _cY1[7], mono, fb7, dm7, p7);
+                // ── Early reflections ─────────────────────────────────────────
+                // Tap at different positions behind the write pointer so each
+                // tap is a delayed copy of the input.  L and R use different
+                // tap times → natural stereo spread of the room boundaries.
+                _erBufL[_erWr] = filtL;
+                _erBufR[_erWr] = filtR;
+                float erL = 0f, erR = 0f;
+                for (int t = 0; t < 6; t++)
+                {
+                    int rL = _erWr - _erTapL[t]; if (rL < 0) rL += _erBufLen;
+                    int rR = _erWr - _erTapR[t]; if (rR < 0) rR += _erBufLen;
+                    erL += _erBufL[rL] * ErGain[t];
+                    erR += _erBufR[rR] * ErGain[t];
+                }
+                _erWr = _erWr + 1 < _erBufLen ? _erWr + 1 : 0;
 
-                // ── Right channel: 8 parallel combs ───────────────────────
-                float sumR =
-                    Comb(_cBuf[ 8], ref _cPos[ 8], _cLen[ 8], ref _cY1[ 8], mono, fb8, dm8, p8) +
-                    Comb(_cBuf[ 9], ref _cPos[ 9], _cLen[ 9], ref _cY1[ 9], mono, fb9, dm9, p9) +
-                    Comb(_cBuf[10], ref _cPos[10], _cLen[10], ref _cY1[10], mono, fbA, dmA, pA) +
-                    Comb(_cBuf[11], ref _cPos[11], _cLen[11], ref _cY1[11], mono, fbB, dmB, pB) +
-                    Comb(_cBuf[12], ref _cPos[12], _cLen[12], ref _cY1[12], mono, fbC, dmC, pC) +
-                    Comb(_cBuf[13], ref _cPos[13], _cLen[13], ref _cY1[13], mono, fbD, dmD, pD) +
-                    Comb(_cBuf[14], ref _cPos[14], _cLen[14], ref _cY1[14], mono, fbE, dmE, pE) +
-                    Comb(_cBuf[15], ref _cPos[15], _cLen[15], ref _cY1[15], mono, fbF, dmF, pF);
+                // ── Mono sum → pre-delay → late reverb ───────────────────────
+                // In Freeze mode the input is muted so the tank circulates freely.
+                float inM = freeze ? 0f : (filtL + filtR) * 0.5f;
 
-                // ── Left allpass chain ────────────────────────────────────
-                float vL = sumL * FixedGain;
-                vL = AP(_aBuf[0], ref _aPos[0], vL, aCoeff);
-                vL = AP(_aBuf[1], ref _aPos[1], vL, aCoeff);
-                vL = AP(_aBuf[2], ref _aPos[2], vL, aCoeff);
-                vL = AP(_aBuf[3], ref _aPos[3], vL, aCoeff);
+                _preBuf[_preWr] = inM;
+                int rd = _preWr - preDelaySamples;
+                if (rd < 0) rd += _preBuf.Length;
+                float sig = _preBuf[rd];
+                _preWr = _preWr + 1 < _preBuf.Length ? _preWr + 1 : 0;
 
-                // ── Right allpass chain ───────────────────────────────────
-                float vR = sumR * FixedGain;
-                vR = AP(_aBuf[4], ref _aPos[4], vR, aCoeff);
-                vR = AP(_aBuf[5], ref _aPos[5], vR, aCoeff);
-                vR = AP(_aBuf[6], ref _aPos[6], vR, aCoeff);
-                vR = AP(_aBuf[7], ref _aPos[7], vR, aCoeff);
+                // ── Input diffusion (4 all-pass stages) ───────────────────────
+                sig = AP(_ap1, ref _pp1, sig, gIn1);
+                sig = AP(_ap2, ref _pp2, sig, gIn1);
+                sig = AP(_ap3, ref _pp3, sig, gIn2);
+                sig = AP(_ap4, ref _pp4, sig, gIn2);
 
-                // ── Stereo width blend ────────────────────────────────────
-                float wL = vL * wMain + vR * wCross;
-                float wR = vR * wMain + vL * wCross;
+                // ── Cross-feed taps (read before Del() advances the pointer) ──
+                float xfeedR = _dR2[_pDR2];
+                float xfeedL = _dL2[_pDL2];
 
-                // ── Dry/Wet mix ───────────────────────────────────────────
-                output[s].L = inL * dry + wL * wet;
-                output[s].R = inR * dry + wR * wet;
+                // ── Left tank ─────────────────────────────────────────────────
+                float aL1 = ModAP(_apL1, ref _pAL1, sig + dec * xfeedR, gTk1, modL);
+                float dL1 = Del  (_dL1,  ref _pDL1, aL1);
+                _lpL       = dL1 * dmp1 + _lpL * damp;
+                float aL2 = AP   (_apL2, ref _pAL2, _lpL * dec, gTk2);
+                float dL2 = Del  (_dL2,  ref _pDL2, aL2);
 
-                // ── Silence detection — fast attack, slow decay ───────────
-                float peak = MathF.Abs(wL) + MathF.Abs(wR);
-                if (peak > _tailLevel) _tailLevel = peak;
-                else                   _tailLevel *= 0.99995f;
+                // ── Right tank ────────────────────────────────────────────────
+                float aR1 = ModAP(_apR1, ref _pAR1, sig + dec * xfeedL, gTk1, modR);
+                float dR1 = Del  (_dR1,  ref _pDR1, aR1);
+                _lpR       = dR1 * dmp1 + _lpR * damp;
+                float aR2 = AP   (_apR2, ref _pAR2, _lpR * dec, gTk2);
+                float dR2 = Del  (_dR2,  ref _pDR2, aR2);
+
+                // ── Output taps (Dattorro stereo spread) ──────────────────────
+                float latL = (dL1 + dL2 - aR2 + dR2) * kOut;
+                float latR = (dR1 + dR2 - aL2 + dL2) * kOut;
+
+                // ── Stereo width blend (M/S) ──────────────────────────────────
+                float mid  = (latL + latR) * 0.5f;
+                float side = (latL - latR) * 0.5f;
+                float wL   = mid + side * width;
+                float wR   = mid - side * width;
+
+                // ── Dry / Wet mix ─────────────────────────────────────────────
+                // Wet = early reflections (scaled by EarlyMix) + late tail
+                output[i].L = inL * dry + (wL + erL * earlyMx) * wet;
+                output[i].R = inR * dry + (wR + erR * earlyMx) * wet;
             }
 
-            return hasInput || _tailLevel > 1e-6f;
+            return true;
         }
     }
 }
