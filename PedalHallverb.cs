@@ -1,4 +1,4 @@
-// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.2.1
+// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.3.0
 //
 // Copyright (C) 2026 The Pedal
 //
@@ -28,6 +28,8 @@
 //   • Freeze — decay ramps to 1.0 and input fades out; tank circulates forever.
 //   • Stereo Width — M/S blend of the late tail.
 //   • Separate Wet / Dry level controls.
+//   • Bass Mult / Crossover — low frequencies decay faster or slower than the
+//     mids (Lexicon-style), as in real halls.
 //   • Parameter readouts in real units (s, ms, Hz, dB) via DescribeValue.
 //   • About command — right-click the machine → About Pedal Hallverb.
 //
@@ -96,7 +98,7 @@ namespace WDE.PedalHallverb
         OutputCount = 1)]
     public class PedalHallverbMachine : IBuzzMachine
     {
-        internal const string Version = "2.2.1";
+        internal const string Version = "2.3.0";
 
         IBuzzMachineHost host;
 
@@ -151,6 +153,17 @@ namespace WDE.PedalHallverb
             ValueDescriptions = new[] { "Off", "On" })]
         public int Freeze { get; set; }
 
+        // ── New in v2.3.0 — appended so songs and presets from earlier versions
+        //    still load (never insert above this line) ───────────────────────
+
+        [ParameterDecl(MinValue = 0, MaxValue = 30, DefValue = 10,
+            Name = "Bass Mult", Description = "Low-band decay time relative to Decay (0.50x–2.00x)")]
+        public int BassMult { get; set; }
+
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 60,
+            Name = "Crossover", Description = "Split point between low and mid bands for Bass Mult (100 Hz–1 kHz)")]
+        public int Crossover { get; set; }
+
         // ── Delay-line layout ─────────────────────────────────────────────────
         //
         // Lengths are Dattorro hall-scale samples at the 29 761 Hz reference.
@@ -202,6 +215,8 @@ namespace WDE.PedalHallverb
         int _w;                                 // shared write counter
 
         float _lpL, _lpR;                       // tank damping filters
+        float _sL1, _sL2, _sR1, _sR2;           // tank low-shelf states (Bass Mult)
+        float _bassExpC;                        // smoothed low-band gain exponent
         float _hpL, _hpR;                       // input high-pass states
         float _lfoL, _lfoR;                     // LFO phases
 
@@ -286,6 +301,19 @@ namespace WDE.PedalHallverb
                     return FormatTime(rt60);
                 }
 
+                case "Bass Mult":
+                {
+                    float m = BassMultOf(value);
+                    string s = m.ToString("0.00", Inv) + "x";
+                    float dec = Decay / 100f * 0.95f;
+                    if (dec <= 0.001f) return s;
+                    float rt60 = 3f * TankLoopSec * Size / 100f / (-4f * MathF.Log10(dec)) * m;
+                    return s + " (" + FormatTime(rt60) + ")";
+                }
+
+                case "Crossover":
+                    return FormatHz(CrossoverHz(value));
+
                 case "Damping":
                 {
                     if (value <= 0) return "Off";
@@ -316,6 +344,16 @@ namespace WDE.PedalHallverb
                     return null;
             }
         }
+
+        static float BassMultOf(int v) => 0.5f + v * 0.05f;
+        static float CrossoverHz(int v) => 100f * MathF.Pow(10f, v / 100f);
+
+        // Per-tank decay is dec (cross-feed) x dec x shelf.  For the low band to
+        // decay m times longer its per-tank gain must be dec^(2/m), so the
+        // shelf's DC gain is dec^(2/m - 1) / dec.  The shelf is a second-order
+        // RBJ low shelf with slope 1 (monotonic, no overshoot), so the loop
+        // gain at any frequency stays between dec^2 and dec^(2/m) <= 1.
+        static float BassExponent(int v) => 2f / BassMultOf(v) - 1f;
 
         static float LowCutHz(int v) => MathF.Exp(v / 100f * MathF.Log(800f / 20f)) * 20f;
 
@@ -371,6 +409,7 @@ namespace WDE.PedalHallverb
 
             _lpL = _lpR = 0f;
             _hpL = _hpR = 0f;
+            _sL1 = _sL2 = _sR1 = _sR2 = 0f;
             _lfoL = 0f;
             _lfoR = MathF.PI * 0.5f;
 
@@ -383,6 +422,7 @@ namespace WDE.PedalHallverb
             _decC    = freeze ? 1f : Decay / 100f * 0.95f;
             _dampC   = Damping / 100f * 0.88f;
             _inGainC = freeze ? 0f : 1f;
+            _bassExpC = BassExponent(BassMult);
         }
 
         float PreDelaySamplesTarget() =>
@@ -447,6 +487,23 @@ namespace WDE.PedalHallverb
             float decInc   = (decT - _decC) * invN;
             float dampInc  = (Damping / 100f * 0.88f - _dampC) * invN;
             float inGInc   = ((freeze ? 0f : 1f) - _inGainC) * invN;
+            // Bass Mult low shelf: coefficients once per block from the
+            // smoothed exponent and this block's target decay.
+            float bassExpT = BassExponent(BassMult);
+            _bassExpC += (bassExpT - _bassExpC) * BlockCoef(n, 0.05f, _sr);
+            if (MathF.Abs(bassExpT - _bassExpC) < 1e-4f) _bassExpC = bassExpT;
+            float shG = decT < 1e-3f ? 1f
+                      : Math.Clamp(MathF.Pow(decT, _bassExpC) / decT, 1e-4f, 1e3f);
+            float shA  = MathF.Sqrt(shG);
+            float shW  = MathF.Tau * CrossoverHz(Crossover) / _sr;
+            float shCs = MathF.Cos(shW);
+            float shSa = 2f * MathF.Sqrt(shA) * (MathF.Sin(shW) * 0.5f * MathF.Sqrt(2f));
+            float shA0 = (shA + 1f) + (shA - 1f) * shCs + shSa;
+            float sb0 = shA * ((shA + 1f) - (shA - 1f) * shCs + shSa) / shA0;
+            float sb1 = 2f * shA * ((shA - 1f) - (shA + 1f) * shCs) / shA0;
+            float sb2 = shA * ((shA + 1f) - (shA - 1f) * shCs - shSa) / shA0;
+            float sa1 = -2f * ((shA - 1f) + (shA + 1f) * shCs) / shA0;
+            float sa2 = ((shA + 1f) + (shA - 1f) * shCs - shSa) / shA0;
 
             // LFO: rate 0 → 5 Hz, depth 0 → 20 samples
             float lfoInc   = ModRate  / 100f * 5f * MathF.Tau / _sr;
@@ -540,7 +597,11 @@ namespace WDE.PedalHallverb
                 float dL1 = ln[DL1].Read(w, len[DL1]);
                 ln[DL1].Write(w, aL1);
                 _lpL = dL1 * dmp1 + _lpL * damp;
-                float aL2 = AP(ln[ApL2], w, _lpL * dec, gTk2, len[ApL2]);
+                float bandL = sb0 * _lpL + _sL1;                // low shelf (DF2T)
+                _sL1 = sb1 * _lpL - sa1 * bandL + _sL2;
+                _sL2 = sb2 * _lpL - sa2 * bandL;
+                bandL *= dec;
+                float aL2 = AP(ln[ApL2], w, bandL, gTk2, len[ApL2]);
                 ln[DL2].Write(w, aL2);
 
                 // Right tank
@@ -548,7 +609,11 @@ namespace WDE.PedalHallverb
                 float dR1 = ln[DR1].Read(w, len[DR1]);
                 ln[DR1].Write(w, aR1);
                 _lpR = dR1 * dmp1 + _lpR * damp;
-                float aR2 = AP(ln[ApR2], w, _lpR * dec, gTk2, len[ApR2]);
+                float bandR = sb0 * _lpR + _sR1;                // low shelf (DF2T)
+                _sR1 = sb1 * _lpR - sa1 * bandR + _sR2;
+                _sR2 = sb2 * _lpR - sa2 * bandR;
+                bandR *= dec;
+                float aR2 = AP(ln[ApR2], w, bandR, gTk2, len[ApR2]);
                 ln[DR2].Write(w, aR2);
 
                 // Output taps

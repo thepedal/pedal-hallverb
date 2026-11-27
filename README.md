@@ -43,6 +43,9 @@ Key features:
 - **Glitch-free automation** — Size and Pre Delay glide smoothly (no buffer reallocation
   on the audio thread); Wet, Dry, Early Mix, Width, Decay, Damping and Freeze are ramped
   per sample, so there is no zipper noise.
+- **Bass Mult / Crossover** — a second-order low shelf in each tank makes the lows
+  decay up to 2x longer (warm halls, cathedrals) or down to 0.5x (tight, clear
+  vocals) without changing the mid-band decay.
 - **Real-unit readouts** — Decay shows the RT60 time, Damping and Low Cut show Hz,
   levels show dB.
 - **WM_NOIO → false** — zero CPU when the machine receives no input.
@@ -106,9 +109,14 @@ python gen_presets.py --check   # check only
 | Wet Level   | 0–100   | 30      | dB              | Reverb (wet) output level |
 | Dry Level   | 0–100   | 100     | dB              | Direct (dry) signal level |
 | Freeze      | Off/On  | Off     |                 | Infinite sustain (input muted) |
+| Bass Mult   | 0–30    | 10      | 0.50x–2.00x (s) | Low-band decay relative to Decay; also shows the low RT60 |
+| Crossover   | 0–100   | 60      | 100 Hz–1 kHz    | Where the Bass Mult low band starts (shelf midpoint) |
 
 ## Changelog
 
+- **2.3.0** — Bass Mult and Crossover (appended parameters; songs and presets from
+  earlier versions load unchanged at 1.00x). Presets updated with per-space low-end
+  decay.
 - **2.2.1** — Fix late tail onset: the reverb output now uses Dattorro's 14 output
   taps spread through the tank delays, so the tail starts right after the
   pre-delay instead of about 230 ms later with an echo-like lump.

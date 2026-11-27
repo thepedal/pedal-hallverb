@@ -15,6 +15,8 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="10" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="60" />
       </Parameters>
       <Attributes />
       <Comment>Machine defaults. (RT60 about 2.5 s)</Comment>
@@ -35,9 +37,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="16" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="48" />
       </Parameters>
       <Attributes />
-      <Comment>Balanced classical hall with clear early reflections. (RT60 about 3.2 s)</Comment>
+      <Comment>Balanced classical hall with clear early reflections. (RT60 about 3.2 s, lows 4.1 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Hall - Large Hall">
@@ -55,9 +59,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="18" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="48" />
       </Parameters>
       <Attributes />
-      <Comment>Big, open hall with a long smooth tail. (RT60 about 5.8 s)</Comment>
+      <Comment>Big, open hall with a long smooth tail. (RT60 about 5.8 s, lows 8.2 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Hall - Small Hall">
@@ -75,9 +81,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="28" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="14" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="60" />
       </Parameters>
       <Attributes />
-      <Comment>Compact hall that keeps sources close. (RT60 about 1.5 s)</Comment>
+      <Comment>Compact hall that keeps sources close. (RT60 about 1.5 s, lows 1.9 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Hall - Dark Hall">
@@ -95,9 +103,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="32" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="22" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="40" />
       </Parameters>
       <Attributes />
-      <Comment>Warm, heavily damped tail that sits behind a mix. (RT60 about 4.0 s)</Comment>
+      <Comment>Warm, heavily damped tail that sits behind a mix. (RT60 about 4.0 s, lows 6.4 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Hall - Bright Hall">
@@ -115,9 +125,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="8" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="60" />
       </Parameters>
       <Attributes />
-      <Comment>Airy hall with little high-frequency absorption. (RT60 about 3.2 s)</Comment>
+      <Comment>Airy hall with little high-frequency absorption. (RT60 about 3.2 s, lows 2.9 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Room - Chamber">
@@ -135,9 +147,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="25" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="12" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="70" />
       </Parameters>
       <Attributes />
-      <Comment>Small wooden chamber, dense and short. (RT60 about 0.8 s)</Comment>
+      <Comment>Small wooden chamber, dense and short. (RT60 about 0.8 s, lows 0.8 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Room - Live Room">
@@ -155,6 +169,8 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="22" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="10" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="60" />
       </Parameters>
       <Attributes />
       <Comment>Studio live room: mostly early reflections. (RT60 about 0.4 s)</Comment>
@@ -175,9 +191,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="25" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="14" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="48" />
       </Parameters>
       <Attributes />
-      <Comment>Medium venue with absorbent walls. (RT60 about 1.1 s)</Comment>
+      <Comment>Medium venue with absorbent walls. (RT60 about 1.1 s, lows 1.3 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Space - Cathedral">
@@ -195,9 +213,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="20" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="40" />
       </Parameters>
       <Attributes />
-      <Comment>Vast stone space with a very long tail. (RT60 about 13.0 s)</Comment>
+      <Comment>Vast stone space with a very long tail. (RT60 about 13.0 s, lows 19.5 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Space - Arena">
@@ -215,9 +235,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="16" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="40" />
       </Parameters>
       <Attributes />
-      <Comment>Stadium-sized space with a late onset. (RT60 about 9.2 s)</Comment>
+      <Comment>Stadium-sized space with a late onset. (RT60 about 9.2 s, lows 12.0 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Space - Canyon">
@@ -235,9 +257,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="14" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="48" />
       </Parameters>
       <Attributes />
-      <Comment>Long pre-delay and strong reflections, like an open canyon. (RT60 about 11.1 s)</Comment>
+      <Comment>Long pre-delay and strong reflections, like an open canyon. (RT60 about 11.1 s, lows 13.3 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Vocal - Lead Vocal">
@@ -255,9 +279,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="22" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="6" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="60" />
       </Parameters>
       <Attributes />
-      <Comment>Pre-delay keeps the words clear; low cut stops mud. (RT60 about 2.5 s)</Comment>
+      <Comment>Pre-delay keeps the words clear; low cut stops mud. (RT60 about 2.5 s, lows 2.0 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Vocal - Backing Wash">
@@ -275,9 +301,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="35" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="8" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="60" />
       </Parameters>
       <Attributes />
-      <Comment>Wide wash to push backing vocals behind the lead. (RT60 about 5.5 s)</Comment>
+      <Comment>Wide wash to push backing vocals behind the lead. (RT60 about 5.5 s, lows 4.9 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Drums - Snare Hall">
@@ -295,9 +323,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="30" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="12" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="48" />
       </Parameters>
       <Attributes />
-      <Comment>Punchy hall for snares and toms. (RT60 about 2.0 s)</Comment>
+      <Comment>Punchy hall for snares and toms. (RT60 about 2.0 s, lows 2.2 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Drums - Room Kit">
@@ -315,9 +345,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="25" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="8" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="48" />
       </Parameters>
       <Attributes />
-      <Comment>Short ambience that thickens a whole kit. (RT60 about 0.4 s)</Comment>
+      <Comment>Short ambience that thickens a whole kit. (RT60 about 0.4 s, lows 0.4 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Keys - Piano Hall">
@@ -335,9 +367,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="25" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="14" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="48" />
       </Parameters>
       <Attributes />
-      <Comment>Natural hall for piano and acoustic instruments. (RT60 about 3.2 s)</Comment>
+      <Comment>Natural hall for piano and acoustic instruments. (RT60 about 3.2 s, lows 3.8 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Guitar - Ambient Guitar">
@@ -355,6 +389,8 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="35" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="100" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="10" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="60" />
       </Parameters>
       <Attributes />
       <Comment>Modulated, spacious tail for clean guitar. (RT60 about 6.9 s)</Comment>
@@ -375,9 +411,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="45" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="80" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="16" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="48" />
       </Parameters>
       <Attributes />
-      <Comment>Long, chorused wash for pads and strings. (RT60 about 14.1 s)</Comment>
+      <Comment>Long, chorused wash for pads and strings. (RT60 about 14.1 s, lows 18.3 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Pad - Endless">
@@ -395,6 +433,8 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="50" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="70" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="10" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="60" />
       </Parameters>
       <Attributes />
       <Comment>Near-infinite tail; turn Wet down if it builds up. (RT60 about 73.3 s)</Comment>
@@ -415,9 +455,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="70" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="0" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="16" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="48" />
       </Parameters>
       <Attributes />
-      <Comment>For an aux or send bus: no dry signal. (RT60 about 3.2 s)</Comment>
+      <Comment>For an aux or send bus: no dry signal. (RT60 about 3.2 s, lows 4.1 s)</Comment>
     </Preset>
   </Item>
   <Item Key="Send - Room 100% Wet">
@@ -435,9 +477,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="70" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="0" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="12" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="70" />
       </Parameters>
       <Attributes />
-      <Comment>Short room for a send bus: no dry signal. (RT60 about 0.6 s)</Comment>
+      <Comment>Short room for a send bus: no dry signal. (RT60 about 0.6 s, lows 0.7 s)</Comment>
     </Preset>
   </Item>
   <Item Key="FX - Freeze">
@@ -455,6 +499,8 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="60" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="80" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="1" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="10" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="60" />
       </Parameters>
       <Attributes />
       <Comment>Holds whatever is in the tank and mutes new input. Set Freeze Off to release. (Freeze on)</Comment>
@@ -475,9 +521,11 @@
         <Parameter Name="Wet Level" Group="1" Index="9" Track="0" Value="45" />
         <Parameter Name="Dry Level" Group="1" Index="10" Track="0" Value="35" />
         <Parameter Name="Freeze" Group="1" Index="11" Track="0" Value="0" />
+        <Parameter Name="Bass Mult" Group="1" Index="12" Track="0" Value="18" />
+        <Parameter Name="Crossover" Group="1" Index="13" Track="0" Value="40" />
       </Parameters>
       <Attributes />
-      <Comment>Pushes a source far away: quiet dry, dark late tail. (RT60 about 6.0 s)</Comment>
+      <Comment>Pushes a source far away: quiet dry, dark late tail. (RT60 about 6.0 s, lows 8.4 s)</Comment>
     </Preset>
   </Item>
 </PresetDictionary>

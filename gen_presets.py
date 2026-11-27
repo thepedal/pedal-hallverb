@@ -34,7 +34,37 @@ PARAMS = [
     ("Wet Level",   30, 0, 100),
     ("Dry Level",  100, 0, 100),
     ("Freeze",       0, 0, 1),
+    # New in v2.3.0 (appended)
+    ("Bass Mult",   10, 0, 30),     # 0.50x + 0.05x per step; 10 = 1.00x
+    ("Crossover",   60, 0, 100),    # 100 Hz * 10^(v/100); 60 = 398 Hz
 ]
+
+# Bass Mult / Crossover per preset as (multiplier, crossover Hz), converted to
+# raw values below. Presets not listed keep 1.00x (neutral).
+BASS = {
+    "Hall - Concert Hall":    (1.3, 300),
+    "Hall - Large Hall":      (1.4, 300),
+    "Hall - Small Hall":      (1.2, 400),
+    "Hall - Dark Hall":       (1.6, 250),
+    "Hall - Bright Hall":     (0.9, 400),
+    "Room - Chamber":         (1.1, 500),
+    "Room - Club":            (1.2, 300),
+    "Space - Cathedral":      (1.5, 250),
+    "Space - Arena":          (1.3, 250),
+    "Space - Canyon":         (1.2, 300),
+    "Vocal - Lead Vocal":     (0.8, 400),
+    "Vocal - Backing Wash":   (0.9, 400),
+    "Drums - Snare Hall":     (1.1, 300),
+    "Drums - Room Kit":       (0.9, 300),
+    "Keys - Piano Hall":      (1.2, 300),
+    "Pad - Lush Wash":        (1.3, 300),
+    "Send - Hall 100% Wet":   (1.3, 300),
+    "Send - Room 100% Wet":   (1.1, 500),
+    "FX - Distant":           (1.4, 250),
+}
+
+def bass_raw(mult, hz):
+    return round((mult - 0.5) / 0.05), round(100 * math.log10(hz / 100))
 
 # (name, overrides, comment). Names sort into groups in ReBuzz's menu.
 PRESETS = [
@@ -171,6 +201,12 @@ def check():
                 print(f"  [{i}] source={a}  script={b}")
     names = {p[0]: p for p in PARAMS}
     seen = set()
+    for pname in BASS:
+        if pname not in {p[0] for p in PRESETS}:
+            ok = False; print(f"BASS entry for unknown preset: {pname}")
+        bm, xo = bass_raw(*BASS[pname])
+        if not (0 <= bm <= 30 and 0 <= xo <= 100):
+            ok = False; print(f"{pname}: Bass Mult/Crossover out of range ({bm}, {xo})")
     for pname, ov, _ in PRESETS:
         if pname in seen:
             ok = False; print(f"Duplicate preset name: {pname}")
@@ -185,11 +221,25 @@ def check():
     return ok
 
 def write():
+    for i, (pname, ov, c) in enumerate(PRESETS):
+        if pname in BASS:
+            bm, xo = bass_raw(*BASS[pname])
+            ov = dict(ov, **{"Bass Mult": bm, "Crossover": xo})
+            PRESETS[i] = (pname, ov, c)
     lines = ['<?xml version="1.0" encoding="utf-8"?>', "<PresetDictionary>"]
     for pname, ov, comment in PRESETS:
         vals = {n: ov.get(n, dflt) for n, dflt, _, _ in PARAMS}
         t = rt60(vals["Decay"], vals["Size"])
-        tail = "Freeze on" if vals["Freeze"] else (f"RT60 about {t:.1f} s" if t else "very short tail")
+        mult = 0.5 + vals["Bass Mult"] * 0.05
+        if vals["Freeze"]:
+            tail = "Freeze on"
+        elif not t:
+            tail = "very short tail"
+        elif abs(mult - 1) < 1e-6:
+            tail = f"RT60 about {t:.1f} s"
+        else:
+            tail = f"RT60 about {t:.1f} s, lows {t*mult:.1f} s"
+
         lines.append(f"  <Item Key={quoteattr(pname)}>")
         lines.append(f"    <Preset Machine={quoteattr(MACHINE)}>")
         lines.append("      <Parameters>")
