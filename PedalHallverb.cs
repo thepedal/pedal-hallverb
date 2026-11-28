@@ -1,4 +1,4 @@
-// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.6.0
+// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.7.0
 //
 // Copyright (C) 2026 The Pedal
 //
@@ -25,7 +25,8 @@
 //   • True stereo input — each channel has its own input diffuser and feeds the
 //     tank whose taps make up the same-side output, so panned sources keep
 //     their side.
-//   • Early reflections — 6-tap stereo delay network, blended via Early Mix.
+//   • Early reflections — 6-tap stereo delay network, blended via Early Mix,
+//     with five patterns (Hall, Church, Stage, Chamber, Arena) and ER Size.
 //   • Freeze — decay ramps to 1.0 and input fades out; tank circulates forever.
 //   • Stereo Width — M/S blend of the late tail.
 //   • Separate Wet / Dry level controls.
@@ -103,7 +104,7 @@ namespace WDE.PedalHallverb
         OutputCount = 1)]
     public class PedalHallverbMachine : IBuzzMachine
     {
-        internal const string Version = "2.6.0";
+        internal const string Version = "2.7.0";
 
         IBuzzMachineHost host;
 
@@ -191,6 +192,17 @@ namespace WDE.PedalHallverb
             Name = "Diffusion", Description = "Echo density — lower = grainier onset with distinct early echoes")]
         public int Diffusion { get; set; }
 
+        // ── New in v2.7.0 (appended) ─────────────────────────────────────────
+
+        [ParameterDecl(MinValue = 0, MaxValue = 4, DefValue = 0,
+            Name = "ER Pattern", Description = "Early reflection pattern (room shape)",
+            ValueDescriptions = new[] { "Hall", "Church", "Stage", "Chamber", "Arena" })]
+        public int ErPattern { get; set; }
+
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 50,
+            Name = "ER Size", Description = "Scales the early reflection times (50%–200%)")]
+        public int ErSize { get; set; }
+
         // ── Delay-line layout ─────────────────────────────────────────────────
         //
         // Lengths are Dattorro hall-scale samples at the 29 761 Hz reference.
@@ -255,18 +267,64 @@ namespace WDE.PedalHallverb
         // Smoothed parameter values (current)
         float _wetC, _dryC, _earlyC, _widthC, _decC, _inGainC;
 
-        // Early reflections — stereo tapped delay, 6 taps per channel.
+        // Early reflections — stereo tapped delay, 6 taps per channel, one of
+        // five patterns.  L and R use different tap times for a natural stereo
+        // spread.  Raw gains are normalised so each pattern sums to 1, so every
+        // pattern has the same overall level.  Hall is the pre-v2.7 pattern.
         float[] _erBufL, _erBufR;
         int     _erWr, _erBufLen;
-        static readonly float[] ErTapMsL = { 7f, 17f, 29f, 43f, 59f, 79f };
-        static readonly float[] ErTapMsR = { 11f, 23f, 37f, 51f, 67f, 89f };
-        static readonly float[] ErGain =
+        const int ErTaps = 6;
+        const float ErMaxMs = 250f * 2f;        // longest tap x ER Size 200%
+
+        static readonly float[][] ErPatMsL =
         {
-            1.00f/3.40f, 0.80f/3.40f, 0.62f/3.40f,
-            0.46f/3.40f, 0.32f/3.40f, 0.20f/3.40f
+            new[] {  7f, 17f, 29f,  43f,  59f,  79f },     // Hall: even, decaying
+            new[] { 19f, 37f, 61f,  89f, 113f, 151f },     // Church: late, building
+            new[] {  4f, 11f, 19f,  28f,  41f,  57f },     // Stage: close, front-heavy
+            new[] {  2f,  5f,  9f,  13f,  18f,  24f },     // Chamber: very dense, short
+            new[] { 31f, 58f, 97f, 133f, 171f, 229f },     // Arena: sparse, distinct slaps
         };
-        readonly int[] _erTapL = new int[6];
-        readonly int[] _erTapR = new int[6];
+        static readonly float[][] ErPatMsR =
+        {
+            new[] { 11f, 23f, 37f,  51f,  67f,  89f },
+            new[] { 23f, 47f, 71f,  97f, 131f, 167f },
+            new[] {  6f, 13f, 22f,  33f,  46f,  63f },
+            new[] {  3f,  7f, 11f,  15f,  21f,  27f },
+            new[] { 37f, 67f, 109f, 149f, 193f, 241f },
+        };
+        static readonly float[][] ErPatGain = Normalise(new[]
+        {
+            new[] { 1.00f, 0.80f, 0.62f, 0.46f, 0.32f, 0.20f },
+            new[] { 0.55f, 0.85f, 0.75f, 0.62f, 0.50f, 0.40f },
+            new[] { 1.00f, 0.75f, 0.55f, 0.40f, 0.28f, 0.18f },
+            new[] { 1.00f, 0.85f, 0.70f, 0.55f, 0.42f, 0.30f },
+            new[] { 1.00f, 0.80f, 0.65f, 0.52f, 0.42f, 0.32f },
+        });
+
+        static float[][] Normalise(float[][] g)
+        {
+            foreach (var row in g)
+            {
+                float sum = 0f;
+                foreach (var v in row) sum += v;
+                for (int i = 0; i < row.Length; i++) row[i] /= sum;
+            }
+            return g;
+        }
+
+        static float ErSizeOf(int v) => 0.5f * MathF.Pow(4f, v / 100f);      // 0.5x .. 2.0x
+
+        // Smoothed tap delays (samples) and gains, so pattern / size changes glide
+        readonly float[] _erTapL = new float[ErTaps];
+        readonly float[] _erTapR = new float[ErTaps];
+        readonly float[] _erGain = new float[ErTaps];
+
+        float ErTapTarget(bool right, int t)
+        {
+            int p = Math.Clamp(ErPattern, 0, 4);
+            float ms = (right ? ErPatMsR : ErPatMsL)[p][t] * ErSizeOf(ErSize);
+            return MathF.Max(1f, ms * _sr / 1000f);
+        }
 
         int _sr;
 
@@ -359,6 +417,9 @@ namespace WDE.PedalHallverb
 
                 case "Diffusion":
                     return value.ToString(Inv) + "%";
+
+                case "ER Size":
+                    return ((int)MathF.Round(ErSizeOf(value) * 100f)).ToString(Inv) + "%";
 
                 case "Wet High Cut":
                     return value >= 100 ? "Off" : FormatHz(WetHighCutHz(value));
@@ -536,14 +597,15 @@ namespace WDE.PedalHallverb
             }
             _preCur = MathF.Round(PreDelaySamplesTarget());
 
-            _erBufLen = (int)(_sr * 0.110f) + 4;
+            _erBufLen = (int)(_sr * ErMaxMs / 1000f) + 8;
             _erBufL   = new float[_erBufLen];
             _erBufR   = new float[_erBufLen];
             _erWr     = 0;
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < ErTaps; i++)
             {
-                _erTapL[i] = Math.Max(1, (int)(ErTapMsL[i] * _sr / 1000f));
-                _erTapR[i] = Math.Max(1, (int)(ErTapMsR[i] * _sr / 1000f));
+                _erTapL[i] = MathF.Floor(ErTapTarget(false, i));
+                _erTapR[i] = MathF.Floor(ErTapTarget(true, i));
+                _erGain[i] = ErPatGain[Math.Clamp(ErPattern, 0, 4)][i];
             }
 
             _hL1 = _hL2 = _hR1 = _hR2 = 0f;
@@ -573,6 +635,19 @@ namespace WDE.PedalHallverb
             Math.Clamp(PreDelayMs * _sr / 1000f, 0f, _sr / 2f);
 
         // ── DSP helpers ───────────────────────────────────────────────────────
+
+        // Read the early-reflection ring at a (possibly fractional) delay.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float ErRead(float[] buf, float delay)
+        {
+            int   d = (int)delay;
+            float f = delay - d;
+            int   i = _erWr - d; if (i < 0) i += _erBufLen;
+            float a = buf[i];
+            if (f == 0f) return a;
+            int   j = i - 1; if (j < 0) j += _erBufLen;
+            return a + f * (buf[j] - a);
+        }
 
         // Schroeder all-pass, read-before-write at the shared counter.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -632,6 +707,24 @@ namespace WDE.PedalHallverb
             float inGInc   = ((freeze ? 0f : 1f) - _inGainC) * invN;
             float diffT    = Diffusion / 100f;
             float diffInc  = (diffT - _diffC) * invN;
+
+            // Early reflection taps and gains glide to the selected pattern/size.
+            // Settled taps sit on whole samples (exact reads, and identical to
+            // the pre-v2.7 Hall pattern at 100%).
+            {
+                float k = BlockCoef(n, 0.03f, _sr);
+                float[] gT = ErPatGain[Math.Clamp(ErPattern, 0, 4)];
+                for (int t = 0; t < ErTaps; t++)
+                {
+                    float tl = ErTapTarget(false, t), tr = ErTapTarget(true, t);
+                    _erTapL[t] += (tl - _erTapL[t]) * k;
+                    _erTapR[t] += (tr - _erTapR[t]) * k;
+                    if (MathF.Abs(tl - _erTapL[t]) < 0.5f) _erTapL[t] = MathF.Floor(tl);
+                    if (MathF.Abs(tr - _erTapR[t]) < 0.5f) _erTapR[t] = MathF.Floor(tr);
+                    _erGain[t] += (gT[t] - _erGain[t]) * k;
+                    if (MathF.Abs(gT[t] - _erGain[t]) < 1e-5f) _erGain[t] = gT[t];
+                }
+            }
             // Bass Mult low shelf: coefficients once per block from the
             // smoothed exponent and this block's target decay.
             float bassExpT = BassExponent(BassMult);
@@ -709,12 +802,10 @@ namespace WDE.PedalHallverb
                 _erBufL[_erWr] = filtL;
                 _erBufR[_erWr] = filtR;
                 float erL = 0f, erR = 0f;
-                for (int t = 0; t < 6; t++)
+                for (int t = 0; t < ErTaps; t++)
                 {
-                    int rL = _erWr - _erTapL[t]; if (rL < 0) rL += _erBufLen;
-                    int rR = _erWr - _erTapR[t]; if (rR < 0) rR += _erBufLen;
-                    erL += _erBufL[rL] * ErGain[t];
-                    erR += _erBufR[rR] * ErGain[t];
+                    erL += ErRead(_erBufL, _erTapL[t]) * _erGain[t];
+                    erR += ErRead(_erBufR, _erTapR[t]) * _erGain[t];
                 }
                 _erWr = _erWr + 1 < _erBufLen ? _erWr + 1 : 0;
 

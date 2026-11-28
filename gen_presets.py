@@ -45,7 +45,29 @@ PARAMS = [
     ("Wet High Cut", 100, 0, 100),  # 100 = Off, else 1 kHz * 20^(v/100)
     # New in v2.6.0 (appended)
     ("Diffusion",  100, 0, 100),    # echo density; 100 = smooth
+    # New in v2.7.0 (appended)
+    ("ER Pattern",   0, 0, 4),      # 0 Hall, 1 Church, 2 Stage, 3 Chamber, 4 Arena
+    ("ER Size",     50, 0, 100),    # 0.5x * 4^(v/100); 50 = 100%
 ]
+
+ER_PATTERNS = ["Hall", "Church", "Stage", "Chamber", "Arena"]
+# Early reflection pattern and size (x) per preset; not listed = Hall at 1.0x.
+ERPAT = {
+    "Hall - Large Hall":      ("Hall", 1.25),
+    "Hall - Small Hall":      ("Hall", 0.8),
+    "Room - Chamber":         ("Chamber", 1.0),
+    "Room - Live Room":       ("Chamber", 1.2),
+    "Room - Club":            ("Stage", 1.0),
+    "Space - Cathedral":      ("Church", 1.4),
+    "Space - Arena":          ("Arena", 1.0),
+    "Space - Canyon":         ("Arena", 2.0),
+    "Drums - Snare Hall":     ("Stage", 1.2),
+    "Drums - Room Kit":       ("Chamber", 1.0),
+    "Keys - Piano Hall":      ("Stage", 1.4),
+}
+
+def ersize_raw(x):
+    return round(100 * math.log(x / 0.5) / math.log(4))
 
 # Diffusion per preset; presets not listed keep 100 (smooth).
 DIFF = {
@@ -275,6 +297,11 @@ def check():
         bm, xo = bass_raw(*BASS[pname])
         if not (0 <= bm <= 30 and 0 <= xo <= 100):
             ok = False; print(f"{pname}: Bass Mult/Crossover out of range ({bm}, {xo})")
+    for pname, (pat, size) in ERPAT.items():
+        if pname not in {p[0] for p in PRESETS}:
+            ok = False; print(f"ERPAT entry for unknown preset: {pname}")
+        if pat not in ER_PATTERNS or not (0 <= ersize_raw(size) <= 100):
+            ok = False; print(f"{pname}: ER pattern/size invalid")
     for pname, v in DIFF.items():
         if pname not in {p[0] for p in PRESETS}:
             ok = False; print(f"DIFF entry for unknown preset: {pname}")
@@ -311,6 +338,9 @@ def write():
             ov = dict(ov, **{"Bass Mult": bm, "Crossover": xo})
         if pname in DAMPF:
             ov = dict(ov, **{"Damp Freq": dampf_raw(DAMPF[pname])})
+        if pname in ERPAT:
+            pat, size = ERPAT[pname]
+            ov = dict(ov, **{"ER Pattern": ER_PATTERNS.index(pat), "ER Size": ersize_raw(size)})
         if pname in DIFF:
             ov = dict(ov, **{"Diffusion": DIFF[pname]})
         if pname in WETEQ:

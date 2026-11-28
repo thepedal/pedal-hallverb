@@ -21,6 +21,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Machine defaults. (RT60 about 3.1 s, lows 3.1 s, highs 2.4 s)</Comment>
@@ -47,6 +49,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Balanced classical hall with clear early reflections. (RT60 about 3.7 s, lows 4.6 s, highs 3.0 s)</Comment>
@@ -73,6 +77,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="66" />
       </Parameters>
       <Attributes />
       <Comment>Big, open hall with a long smooth tail. (RT60 about 6.4 s, lows 8.6 s, highs 5.1 s)</Comment>
@@ -99,6 +105,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="34" />
       </Parameters>
       <Attributes />
       <Comment>Compact hall that keeps sources close. (RT60 about 2.0 s, lows 2.2 s, highs 1.6 s)</Comment>
@@ -125,6 +133,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="60" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Warm, heavily damped tail that sits behind a mix. (RT60 about 4.5 s, lows 6.7 s, highs 2.7 s)</Comment>
@@ -151,6 +161,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Airy hall with little high-frequency absorption. (RT60 about 3.7 s, lows 3.4 s, highs 3.4 s)</Comment>
@@ -177,6 +189,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="3" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Small wooden chamber, dense and short. (RT60 about 1.1 s, lows 1.1 s, highs 0.9 s)</Comment>
@@ -203,6 +217,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="3" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="63" />
       </Parameters>
       <Attributes />
       <Comment>Studio live room: mostly early reflections. (RT60 about 0.6 s, lows 0.6 s, highs 0.6 s)</Comment>
@@ -229,6 +245,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="41" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="85" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="2" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Medium venue with absorbent walls. (RT60 about 1.3 s, lows 1.5 s, highs 1.0 s)</Comment>
@@ -255,6 +273,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="1" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="74" />
       </Parameters>
       <Attributes />
       <Comment>Vast stone space with a very long tail. (RT60 about 13.4 s, lows 19.8 s, highs 10.9 s)</Comment>
@@ -281,6 +301,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="70" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="4" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Stadium-sized space with a late onset. (RT60 about 9.5 s, lows 12.2 s, highs 6.7 s)</Comment>
@@ -307,6 +329,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="35" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="4" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="100" />
       </Parameters>
       <Attributes />
       <Comment>Long pre-delay and strong reflections, like an open canyon. (RT60 about 11.2 s, lows 13.4 s, highs 8.6 s)</Comment>
@@ -333,6 +357,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="59" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="69" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Pre-delay keeps the words clear; low cut stops mud. (RT60 about 3.1 s, lows 2.7 s, highs 2.4 s)</Comment>
@@ -359,6 +385,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="65" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="77" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Wide wash to push backing vocals behind the lead. (RT60 about 6.0 s, lows 5.5 s, highs 4.4 s)</Comment>
@@ -385,6 +413,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="52" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="2" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="63" />
       </Parameters>
       <Attributes />
       <Comment>Punchy hall for snares and toms. (RT60 about 2.5 s, lows 2.7 s, highs 2.2 s)</Comment>
@@ -411,6 +441,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="41" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="75" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="3" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Short ambience that thickens a whole kit. (RT60 about 0.6 s, lows 0.6 s, highs 0.5 s)</Comment>
@@ -437,6 +469,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="2" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="74" />
       </Parameters>
       <Attributes />
       <Comment>Natural hall for piano and acoustic instruments. (RT60 about 3.7 s, lows 4.3 s, highs 2.9 s)</Comment>
@@ -463,6 +497,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="52" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="77" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Modulated, spacious tail for clean guitar. (RT60 about 7.4 s, lows 7.4 s, highs 5.6 s)</Comment>
@@ -489,6 +525,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="46" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Long, chorused wash for pads and strings. (RT60 about 14.3 s, lows 18.5 s, highs 10.5 s)</Comment>
@@ -515,6 +553,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Near-infinite tail; turn Wet down if it builds up. (RT60 about 73.4 s, lows 73.4 s, highs 55.8 s)</Comment>
@@ -541,6 +581,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="41" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>For an aux or send bus: no dry signal. (RT60 about 3.7 s, lows 4.6 s, highs 3.0 s)</Comment>
@@ -567,6 +609,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="52" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Short room for a send bus: no dry signal. (RT60 about 0.9 s, lows 1.0 s, highs 0.8 s)</Comment>
@@ -593,6 +637,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="0" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="100" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Holds whatever is in the tank and mutes new input. Set Freeze Off to release. (Freeze on)</Comment>
@@ -619,6 +665,8 @@
         <Parameter Name="Wet Low Cut" Group="1" Index="15" Track="0" Value="69" />
         <Parameter Name="Wet High Cut" Group="1" Index="16" Track="0" Value="46" />
         <Parameter Name="Diffusion" Group="1" Index="17" Track="0" Value="100" />
+        <Parameter Name="ER Pattern" Group="1" Index="18" Track="0" Value="0" />
+        <Parameter Name="ER Size" Group="1" Index="19" Track="0" Value="50" />
       </Parameters>
       <Attributes />
       <Comment>Pushes a source far away: quiet dry, dark late tail. (RT60 about 6.8 s, lows 9.0 s, highs 3.9 s)</Comment>

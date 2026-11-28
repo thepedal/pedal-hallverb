@@ -46,6 +46,10 @@ Key features:
 - **Bass Mult / Crossover** — a second-order low shelf in each tank makes the lows
   decay up to 2x longer (warm halls, cathedrals) or down to 0.5x (tight, clear
   vocals) without changing the mid-band decay.
+- **Early reflection patterns** — Hall (even, decaying, 7–89 ms), Church (late and
+  building, 19–167 ms), Stage (close and front-heavy, 4–63 ms), Chamber (very dense,
+  2–27 ms) and Arena (sparse, distinct slaps, 31–241 ms), each scalable with
+  ER Size. All patterns have the same overall level; changes glide smoothly.
 - **Diffusion** — from a smooth wash (100) down to discrete, grainy early echoes
   (0). The level stays the same at every setting. Below about 30% the input
   diffusers act as plain delays, so the onset arrives up to ~45 ms later; lower
@@ -125,9 +129,14 @@ python gen_presets.py --check   # check only
 | Wet Low Cut | 0–100   | 0 (Off) | Off, 20 Hz–1 kHz | 12 dB/oct high-pass on the reverb output only |
 | Wet High Cut| 0–100   | 100 (Off)| 1–20 kHz, Off  | 12 dB/oct low-pass on the reverb output only |
 | Diffusion   | 0–100   | 100     | %               | Echo density: lower = grainier onset with distinct early echoes |
+| ER Pattern  | 0–4     | Hall    | name            | Early reflection pattern: Hall, Church, Stage, Chamber, Arena |
+| ER Size     | 0–100   | 50      | 50%–200%        | Stretches or shrinks the early reflection times |
 
 ## Changelog
 
+- **2.7.0** — ER Pattern and ER Size (appended; Hall at 100% matches earlier
+  versions exactly). Presets updated. Render test gains an ER section and measures
+  Diffusion on the short closed hat.
 - **2.6.0** — Diffusion (appended; default 100 matches earlier versions). Scales the
   input diffusers fully and the tank diffusers down to half, at constant level.
   RT60 readouts account for the shorter allpass tail at low Diffusion. Presets

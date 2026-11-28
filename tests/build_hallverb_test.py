@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build HallverbTest.bmxml: a render test for Pedal Hallverb (v2.6.0 parameter set).
+"""Build HallverbTest.bmxml: a render test for Pedal Hallverb (v2.7.0 parameter set).
 
 Sources (Plaits Kick/Snare/HatClosed/HatOpen + invFFT Pad) all feed one Pedal
 Hallverb -> Master. Every machine block is spliced from a real ReBuzz save
@@ -40,7 +40,7 @@ for d in re.findall(r'\[ParameterDecl\((.*?)\)\]', open(CS, encoding='utf-8').re
                       desc=re.search(r'Description\s*=\s*"([^"]*)"', d).group(1),
                       min=g('MinValue'), max=g('MaxValue'), dflt=g('DefValue')))
 NPARAM = len(decls)
-assert NPARAM == 18, NPARAM
+assert NPARAM == 20, NPARAM
 COL = {p['name']: i for i, p in enumerate(decls)}
 
 
@@ -78,7 +78,8 @@ def global_params_xml(values):
 BASE = {'Pre Delay': 20, 'Decay': 50, 'Damping': 0, 'Size': 100, 'Mod Rate': 15,
         'Mod Depth': 0, 'Low Cut': 0, 'Early Mix': 0, 'Width': 100, 'Wet Level': 100,
         'Dry Level': 0, 'Freeze': 0, 'Bass Mult': 10, 'Crossover': 60,
-        'Damp Freq': 72, 'Wet Low Cut': 0, 'Wet High Cut': 100, 'Diffusion': 100}
+        'Damp Freq': 72, 'Wet Low Cut': 0, 'Wet High Cut': 100, 'Diffusion': 100,
+        'ER Pattern': 0, 'ER Size': 50}
 assert set(BASE) == set(COL)
 
 # Concert Hall preset (from the bundle), for the listening section
@@ -106,12 +107,19 @@ CASES = [
     ('F2', 37, 2, 'HatOpen',   {'Width': 0},                         'Source hard left, Width 0'),
     ('G',  39, 9, 'Pad',       {'Decay': 60, 'Mod Depth': 25, 'Size': 30}, 'Size glide 30-200-30 under a held pad'),
     ('H',  48, 9, 'Pad',       {'Decay': 50, 'Mod Depth': 25},       'Freeze on at +2 bars, off at +6 bars'),
-    ('J1', 57, 2, 'Snare',     {'Diffusion': 100},                   'Diffusion 100 (smooth onset)'),
-    ('J2', 59, 2, 'Snare',     {'Diffusion': 50},                    'Diffusion 50'),
-    ('J3', 61, 2, 'Snare',     {'Diffusion': 0},                     'Diffusion 0 (discrete echoes, onset ~45 ms later)'),
-    ('I',  63, 10, 'Groove',   None,                                 'Listening: Concert Hall with dry'),
+    ('J1', 57, 2, 'HatClosed', {'Diffusion': 100},                   'Diffusion 100 (smooth onset)'),
+    ('J2', 59, 2, 'HatClosed', {'Diffusion': 50},                    'Diffusion 50'),
+    ('J3', 61, 2, 'HatClosed', {'Diffusion': 0},                     'Diffusion 0 (discrete echoes, onset ~45 ms later)'),
+    # Early reflection patterns: reflections loud, tail short and quiet
+    ('K1', 63, 2, 'HatClosed', {'Early Mix': 100, 'Decay': 20, 'ER Pattern': 0}, 'ER Hall'),
+    ('K2', 65, 2, 'HatClosed', {'Early Mix': 100, 'Decay': 20, 'ER Pattern': 1}, 'ER Church'),
+    ('K3', 67, 2, 'HatClosed', {'Early Mix': 100, 'Decay': 20, 'ER Pattern': 2}, 'ER Stage'),
+    ('K4', 69, 2, 'HatClosed', {'Early Mix': 100, 'Decay': 20, 'ER Pattern': 3}, 'ER Chamber'),
+    ('K5', 71, 2, 'HatClosed', {'Early Mix': 100, 'Decay': 20, 'ER Pattern': 4}, 'ER Arena'),
+    ('K6', 73, 2, 'HatClosed', {'Early Mix': 100, 'Decay': 20, 'ER Pattern': 4, 'ER Size': 100}, 'ER Arena at 200%'),
+    ('I',  75, 10, 'Groove',   None,                                 'Listening: Concert Hall with dry'),
 ]
-TOTAL_BARS = 73
+TOTAL_BARS = 85
 TOTAL = TOTAL_BARS * BAR
 
 hv_ev = {}            # Hallverb column -> [(row, value)]
