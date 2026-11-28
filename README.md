@@ -46,6 +46,10 @@ Key features:
 - **Bass Mult / Crossover** — a second-order low shelf in each tank makes the lows
   decay up to 2x longer (warm halls, cathedrals) or down to 0.5x (tight, clear
   vocals) without changing the mid-band decay.
+- **Diffusion** — from a smooth wash (100) down to discrete, grainy early echoes
+  (0). The level stays the same at every setting. Below about 30% the input
+  diffusers act as plain delays, so the onset arrives up to ~45 ms later; lower
+  Pre Delay to compensate.
 - **Wet Low Cut / Wet High Cut** — shape the reverb (early reflections and tail)
   to sit in a mix without touching the dry signal. Unlike Low Cut, which filters
   what goes into the reverb, these filter what comes out.
@@ -120,9 +124,14 @@ python gen_presets.py --check   # check only
 | Damp Freq   | 0–100   | 72      | 1–12 kHz        | Where Damping starts (shelf midpoint) |
 | Wet Low Cut | 0–100   | 0 (Off) | Off, 20 Hz–1 kHz | 12 dB/oct high-pass on the reverb output only |
 | Wet High Cut| 0–100   | 100 (Off)| 1–20 kHz, Off  | 12 dB/oct low-pass on the reverb output only |
+| Diffusion   | 0–100   | 100     | %               | Echo density: lower = grainier onset with distinct early echoes |
 
 ## Changelog
 
+- **2.6.0** — Diffusion (appended; default 100 matches earlier versions). Scales the
+  input diffusers fully and the tank diffusers down to half, at constant level.
+  RT60 readouts account for the shorter allpass tail at low Diffusion. Presets
+  updated (Canyon, Arena, Club, Room Kit). Render test gains a Diffusion section.
 - **2.5.1** — Fixes from the first render test. True stereo was mirrored (a hard-left
   source emerged on the right, because Dattorro's left output taps the right tank):
   each input now feeds the tank that makes up its own side. RT60 readouts now

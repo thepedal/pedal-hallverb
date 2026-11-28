@@ -1,4 +1,4 @@
-// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.5.1
+// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.6.0
 //
 // Copyright (C) 2026 The Pedal
 //
@@ -31,6 +31,7 @@
 //   • Separate Wet / Dry level controls.
 //   • Bass Mult / Crossover — low frequencies decay faster or slower than the
 //     mids (Lexicon-style), as in real halls.
+//   • Diffusion — echo density of the onset and tail.
 //   • Wet Low Cut / Wet High Cut — 12 dB/oct filters on the reverb output only.
 //   • Damping / Damp Freq — the high band decays faster than the mids via a
 //     high shelf in each tank; Freeze holds the full spectrum.
@@ -102,7 +103,7 @@ namespace WDE.PedalHallverb
         OutputCount = 1)]
     public class PedalHallverbMachine : IBuzzMachine
     {
-        internal const string Version = "2.5.1";
+        internal const string Version = "2.6.0";
 
         IBuzzMachineHost host;
 
@@ -184,6 +185,12 @@ namespace WDE.PedalHallverb
             Name = "Wet High Cut", Description = "Low-pass on the reverb output only (1–20 kHz, Off)")]
         public int WetHighCut { get; set; }
 
+        // ── New in v2.6.0 (appended) ─────────────────────────────────────────
+
+        [ParameterDecl(MinValue = 0, MaxValue = 100, DefValue = 100,
+            Name = "Diffusion", Description = "Echo density — lower = grainier onset with distinct early echoes")]
+        public int Diffusion { get; set; }
+
         // ── Delay-line layout ─────────────────────────────────────────────────
         //
         // Lengths are Dattorro hall-scale samples at the 29 761 Hz reference.
@@ -238,6 +245,7 @@ namespace WDE.PedalHallverb
         float _wlcL1, _wlcL2, _wlcR1, _wlcR2;   // wet low-cut (HP) states
         float _whcL1, _whcL2, _whcR1, _whcR2;   // wet high-cut (LP) states
         float _wlcHz, _whcHz;                   // smoothed wet EQ cutoffs
+        float _diffC;                           // smoothed diffusion (0..1)
         float _trebExpC;                        // smoothed high-band gain exponent
         float _sL1, _sL2, _sR1, _sR2;           // tank low-shelf states (Bass Mult)
         float _bassExpC;                        // smoothed low-band gain exponent
@@ -319,7 +327,7 @@ namespace WDE.PedalHallverb
                     // high bands from it (see Rt60).
                     float dec = value / 100f * 0.95f;
                     if (dec <= 0.001f) return "Short";
-                    return FormatTime(Rt60(dec, Size, 1f));
+                    return FormatTime(Rt60(dec, 1f));
                 }
 
                 case "Bass Mult":
@@ -328,7 +336,7 @@ namespace WDE.PedalHallverb
                     if (dec <= 0.001f) return BassMultOf(value).ToString("0.00", Inv) + "x";
                     float m = EffectiveMult(dec, BassExponent(value));
                     string s = m.ToString("0.00", Inv) + "x";
-                    return s + " (" + FormatTime(Rt60(dec, Size, m)) + ")";
+                    return s + " (" + FormatTime(Rt60(dec, m)) + ")";
                 }
 
                 case "Crossover":
@@ -340,7 +348,7 @@ namespace WDE.PedalHallverb
                     if (dec <= 0.001f) return DampMultOf(value).ToString("0.00", Inv) + "x";
                     float m = EffectiveMult(dec, TrebleExponent(value));
                     string s = m.ToString("0.00", Inv) + "x";
-                    return s + " (" + FormatTime(Rt60(dec, Size, m)) + ")";
+                    return s + " (" + FormatTime(Rt60(dec, m)) + ")";
                 }
 
                 case "Damp Freq":
@@ -348,6 +356,9 @@ namespace WDE.PedalHallverb
 
                 case "Wet Low Cut":
                     return value <= 0 ? "Off" : FormatHz(WetLowCutHz(value));
+
+                case "Diffusion":
+                    return value.ToString(Inv) + "%";
 
                 case "Wet High Cut":
                     return value >= 100 ? "Off" : FormatHz(WetHighCutHz(value));
@@ -383,12 +394,25 @@ namespace WDE.PedalHallverb
         // predicted 2.28 / 4.99 / 3.76 s against measured 2.28 / 4.99 / 3.76 s.
         const float AllpassTailSec = 1.72f;
 
-        static float Rt60(float dec, int size, float m)
+        float Rt60(float dec, float m)
         {
-            float t = 3f * TankLoopSec * size / 100f / (-4f * MathF.Log10(dec)) * m;
-            float k = AllpassTailSec * size / 100f;
+            float t = 3f * TankLoopSec * Size / 100f / (-4f * MathF.Log10(dec)) * m;
+            // The allpass tail lengthens with the tank allpass gain: an allpass
+            // loop decays at log(1/g) per pass, so scale from the calibrated
+            // g = 0.70 (Diffusion 100).
+            float g = TankDiff1(Diffusion / 100f);
+            float k = AllpassTailSec * Size / 100f * MathF.Log(1f / 0.70f) / MathF.Log(1f / g);
             return MathF.Sqrt(t * t + k * k);
         }
+
+        // Diffusion d (0..1) -> allpass gains.  Input diffusers scale fully
+        // (0 = plain delays: a grainy onset of discrete echoes); tank diffusers
+        // only down to half, so the tail stays smooth.  All allpasses have unity
+        // magnitude, so the level does not change with Diffusion.
+        static float InDiff1(float d)   => 0.70f * d;
+        static float InDiff2(float d)   => 0.60f * d;
+        static float TankDiff1(float d) => 0.70f * (0.5f + 0.5f * d);
+        static float TankDiff2(float d) => 0.50f * (0.5f + 0.5f * d);
 
         static float BassMultOf(int v) => 0.5f + v * 0.05f;
         static float DampMultOf(int v) => 1f - v * 0.008f;              // 1.00x .. 0.20x
@@ -542,6 +566,7 @@ namespace WDE.PedalHallverb
             _whcL1 = _whcL2 = _whcR1 = _whcR2 = 0f;
             _wlcHz = WetLowCutTarget();
             _whcHz = WetHighCutTarget();
+            _diffC = Diffusion / 100f;
         }
 
         float PreDelaySamplesTarget() =>
@@ -605,6 +630,8 @@ namespace WDE.PedalHallverb
             float decT     = freeze ? 1f : Decay / 100f * 0.95f;
             float decInc   = (decT - _decC) * invN;
             float inGInc   = ((freeze ? 0f : 1f) - _inGainC) * invN;
+            float diffT    = Diffusion / 100f;
+            float diffInc  = (diffT - _diffC) * invN;
             // Bass Mult low shelf: coefficients once per block from the
             // smoothed exponent and this block's target decay.
             float bassExpT = BassExponent(BassMult);
@@ -635,10 +662,6 @@ namespace WDE.PedalHallverb
 
             float hpAlpha = 1f - MathF.Exp(-MathF.Tau * LowCutHz(LowCut) / _sr);
 
-            const float gIn1 = 0.70f;
-            const float gIn2 = 0.60f;
-            const float gTk1 = 0.70f;
-            const float gTk2 = 0.50f;
             // Output gain for the 14 taps, matched to the v2.1 loudness so
             // presets and mixes keep their level.
             const float kOut = 0.18f;
@@ -662,6 +685,9 @@ namespace WDE.PedalHallverb
                 _widthC  += widthInc;
                 _decC    += decInc;
                 _inGainC += inGInc;
+                _diffC   += diffInc;
+                float gIn1 = InDiff1(_diffC),   gIn2 = InDiff2(_diffC);
+                float gTk1 = TankDiff1(_diffC), gTk2 = TankDiff2(_diffC);
 
                 float dec  = _decC;
 
@@ -806,6 +832,7 @@ namespace WDE.PedalHallverb
             _widthC  = Width    * 0.01f;
             _decC    = decT;
             _inGainC = freeze ? 0f : 1f;
+            _diffC   = diffT;
 
             // Flush input filter states that have decayed into denormal range
             if (MathF.Abs(_hpL) < 1e-20f) _hpL = 0f;

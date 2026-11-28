@@ -43,7 +43,17 @@ PARAMS = [
     # New in v2.5.0 (appended)
     ("Wet Low Cut",   0, 0, 100),   # 0 = Off, else 20 Hz * 50^(v/100)
     ("Wet High Cut", 100, 0, 100),  # 100 = Off, else 1 kHz * 20^(v/100)
+    # New in v2.6.0 (appended)
+    ("Diffusion",  100, 0, 100),    # echo density; 100 = smooth
 ]
+
+# Diffusion per preset; presets not listed keep 100 (smooth).
+DIFF = {
+    "Room - Club":            85,
+    "Drums - Room Kit":       75,
+    "Space - Arena":          70,
+    "Space - Canyon":         35,
+}
 
 # Wet EQ per preset as (low cut Hz or None, high cut Hz or None).
 WETEQ = {
@@ -221,14 +231,15 @@ TANK_LOOP_SEC = (1008 + 6680 + 2700 + 5580 + 1362 + 6326 + 3984 + 4745) / 29761.
 
 ALLPASS_TAIL_SEC = 1.72   # mirrors AllpassTailSec in PedalHallverb.cs
 
-def rt60(decay, size, m=1.0):
+def rt60(decay, size, m=1.0, diffusion=100):
     # Mirrors Rt60 in PedalHallverb.cs: tank decay x band multiplier, combined
     # root-sum-square with the tank allpasses' own tail (scales with Size).
     dec = decay / 100 * 0.95
     if dec <= 0.001:
         return None
     t = 3 * TANK_LOOP_SEC * size / 100 / (-4 * math.log10(dec)) * m
-    k = ALLPASS_TAIL_SEC * size / 100
+    g = 0.70 * (0.5 + 0.5 * diffusion / 100)          # tank allpass gain
+    k = ALLPASS_TAIL_SEC * size / 100 * math.log(1 / 0.70) / math.log(1 / g)
     return math.sqrt(t * t + k * k)
 
 def eff_mult(dec, expo):
@@ -264,6 +275,11 @@ def check():
         bm, xo = bass_raw(*BASS[pname])
         if not (0 <= bm <= 30 and 0 <= xo <= 100):
             ok = False; print(f"{pname}: Bass Mult/Crossover out of range ({bm}, {xo})")
+    for pname, v in DIFF.items():
+        if pname not in {p[0] for p in PRESETS}:
+            ok = False; print(f"DIFF entry for unknown preset: {pname}")
+        if not (0 <= v <= 100):
+            ok = False; print(f"{pname}: Diffusion out of range")
     for pname, (lo, hi) in WETEQ.items():
         if pname not in {p[0] for p in PRESETS}:
             ok = False; print(f"WETEQ entry for unknown preset: {pname}")
@@ -295,6 +311,8 @@ def write():
             ov = dict(ov, **{"Bass Mult": bm, "Crossover": xo})
         if pname in DAMPF:
             ov = dict(ov, **{"Damp Freq": dampf_raw(DAMPF[pname])})
+        if pname in DIFF:
+            ov = dict(ov, **{"Diffusion": DIFF[pname]})
         if pname in WETEQ:
             lv, hv = weteq_raw(*WETEQ[pname])
             ov = dict(ov, **{"Wet Low Cut": lv, "Wet High Cut": hv})
@@ -302,15 +320,15 @@ def write():
     lines = ['<?xml version="1.0" encoding="utf-8"?>', "<PresetDictionary>"]
     for pname, ov, comment in PRESETS:
         vals = {n: ov.get(n, dflt) for n, dflt, _, _ in PARAMS}
-        t = rt60(vals["Decay"], vals["Size"])
+        t = rt60(vals["Decay"], vals["Size"], 1.0, vals["Diffusion"])
         dec = vals["Decay"] / 100 * 0.95
         if vals["Freeze"]:
             tail = "Freeze on"
         elif not t:
             tail = "very short tail"
         else:
-            lo = rt60(vals["Decay"], vals["Size"], eff_mult(dec, 2 / (0.5 + vals["Bass Mult"] * 0.05) - 1))
-            hi = rt60(vals["Decay"], vals["Size"], eff_mult(dec, 2 / (1 - vals["Damping"] * 0.008) - 1))
+            lo = rt60(vals["Decay"], vals["Size"], eff_mult(dec, 2 / (0.5 + vals["Bass Mult"] * 0.05) - 1), vals["Diffusion"])
+            hi = rt60(vals["Decay"], vals["Size"], eff_mult(dec, 2 / (1 - vals["Damping"] * 0.008) - 1), vals["Diffusion"])
             tail = f"RT60 about {t:.1f} s, lows {lo:.1f} s, highs {hi:.1f} s"
 
         lines.append(f"  <Item Key={quoteattr(pname)}>")
