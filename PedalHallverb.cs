@@ -1,4 +1,4 @@
-// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.7.0
+// PedalHallverb.cs — Full-featured Dattorro hall reverb for ReBuzz  v2.7.1
 //
 // Copyright (C) 2026 The Pedal
 //
@@ -104,7 +104,7 @@ namespace WDE.PedalHallverb
         OutputCount = 1)]
     public class PedalHallverbMachine : IBuzzMachine
     {
-        internal const string Version = "2.7.0";
+        internal const string Version = "2.7.1";
 
         IBuzzMachineHost host;
 
@@ -758,7 +758,11 @@ namespace WDE.PedalHallverb
             // Output gain for the 14 taps, matched to the v2.1 loudness so
             // presets and mixes keep their level.
             const float kOut = 0.18f;
-            // Tiny DC offset keeps the decaying tank out of the denormal range.
+            // Tiny DC offset keeps decaying delay lines out of the denormal range. It goes in
+            // at the pre-delay, ahead of the input diffusers (v2.7.1): fed silence, an allpass
+            // with a gain above 0.5 never reaches zero in float, it sticks at the smallest
+            // denormal, and every sample through it then costs many times the normal amount.
+            // The allpasses pass DC at unity, so the tank still gets the same offset.
             const float AntiDenorm = 1e-18f;
 
             Line[] ln = _ln;
@@ -810,8 +814,8 @@ namespace WDE.PedalHallverb
                 _erWr = _erWr + 1 < _erBufLen ? _erWr + 1 : 0;
 
                 // Stereo pre-delay (write first so 0 ms reads the current sample)
-                _preL.Write(w, filtL * _inGainC);
-                _preR.Write(w, filtR * _inGainC);
+                _preL.Write(w, filtL * _inGainC + AntiDenorm);
+                _preR.Write(w, filtR * _inGainC + AntiDenorm);
                 float sigL = _preL.Read(w, _preCur);
                 float sigR = _preR.Read(w, _preCur);
 
@@ -819,12 +823,12 @@ namespace WDE.PedalHallverb
                 sigL = AP(ln[DiffL + 0], w, sigL, gIn1, len[DiffL + 0]);
                 sigL = AP(ln[DiffL + 1], w, sigL, gIn1, len[DiffL + 1]);
                 sigL = AP(ln[DiffL + 2], w, sigL, gIn2, len[DiffL + 2]);
-                sigL = AP(ln[DiffL + 3], w, sigL, gIn2, len[DiffL + 3]) + AntiDenorm;
+                sigL = AP(ln[DiffL + 3], w, sigL, gIn2, len[DiffL + 3]);
 
                 sigR = AP(ln[DiffR + 0], w, sigR, gIn1, len[DiffR + 0]);
                 sigR = AP(ln[DiffR + 1], w, sigR, gIn1, len[DiffR + 1]);
                 sigR = AP(ln[DiffR + 2], w, sigR, gIn2, len[DiffR + 2]);
-                sigR = AP(ln[DiffR + 3], w, sigR, gIn2, len[DiffR + 3]) + AntiDenorm;
+                sigR = AP(ln[DiffR + 3], w, sigR, gIn2, len[DiffR + 3]);
 
                 // Tank delay outputs for this sample (also the cross-feed taps)
                 float dL2 = ln[DL2].Read(w, len[DL2]);

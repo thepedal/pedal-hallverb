@@ -134,6 +134,10 @@ python gen_presets.py --check   # check only
 
 ## Changelog
 
+- **2.7.1** — CPU fix: with Diffusion above about 70% and a silent input, the input
+  diffusers decayed into denormal numbers and stayed there, making the machine several
+  times more expensive until the next sound arrived. The anti-denormal offset now goes
+  in ahead of them. No change in sound.
 - **2.7.0** — ER Pattern and ER Size (appended; Hall at 100% matches earlier
   versions exactly). Presets updated. Render test gains an ER section and measures
   Diffusion on the short closed hat.
